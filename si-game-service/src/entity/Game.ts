@@ -14,6 +14,7 @@ import type {
   PayloadStartResults,
   PayloadStartTable,
   Player as PlayerType,
+  RequestAnswerHtml,
   ResponseGetGame,
   ResponseGetSettings,
 } from '../types'
@@ -530,6 +531,19 @@ export class Game {
     this._queuePlayers.removePlayer(id)
   }
 
+  public answerHtml({ questionId, pageIndex, playerId, isRight }: RequestAnswerHtml): void {
+    const question = this._screen === Screen.Question ? this._package?.currentQuestion : null
+    if (question?.id !== questionId || question.pageIndex !== pageIndex || !question.hasHtmlPage || this._queuePlayers.queue[0] !== playerId) {
+      return
+    }
+
+    if (isRight) {
+      this.winPlayer(playerId)
+    } else {
+      this.losePlayer(playerId)
+    }
+  }
+
   public setCurrentSelector(playerId: string | null): void {
     this._currentSelector = playerId
     this._eventEmitter.emit(GameEvent.UpdatePlayers, {
@@ -655,10 +669,12 @@ export class Game {
     return {
       id: question.id,
       comments: question.comments,
+      showmanComments: question.showmanComments,
       currentPage: question.currentPage,
       nextPage: question.nextPage,
       pageIndex: question.pageIndex,
       pagesCount: question.pagesCount,
+      isAnswer: question.isAnswerPage,
       isAvailable: question.isAvailable,
       price: question.price,
       rightAnswer: question.rightAnswer,
@@ -670,6 +686,7 @@ export class Game {
       currentSelector: this._currentSelector,
       answerGroup: question.answerGroup,
       answerType: question.answerType,
+      answerPoint: question.answerPoint,
     }
   }
 
@@ -680,6 +697,7 @@ export class Game {
       nextPage: question?.nextPage ?? null,
       pageIndex: question?.pageIndex ?? 0,
       pagesCount: question?.pagesCount ?? 0,
+      isAnswer: question?.isAnswerPage ?? false,
     }
   }
 

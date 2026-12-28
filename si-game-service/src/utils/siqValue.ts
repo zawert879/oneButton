@@ -54,3 +54,12 @@ export function numberOf(value: unknown): number | null {
   const result = Number(text)
   return Number.isFinite(result) ? result : null
 }
+
+export const isObject = <T>(value: T): value is Exclude<T, string | number | boolean | null | undefined> =>
+  typeof value === 'object' && value !== null
+
+export const mediaRef = (value: string): string => value.startsWith('@') ? value.slice(1) : value
+
+export const isAbsoluteUrl = (value: string): boolean => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(value.trim())
+
+export const isTrue = (value: string | undefined): boolean => value?.trim().toLowerCase() === 'true'

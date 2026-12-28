@@ -4,6 +4,7 @@ import { Button } from "antd";
 import { useCallback, useState } from "react";
 import { notifyError } from "@/utils/notify";
 import type { PackInfo } from "@/types";
+import { PackIntegrityNote } from "./PackIntegrityNote";
 
 export const PackListItem: React.FC<{ pack: PackInfo }> = ({ pack }) => {
   const { name, file, isBroken } = pack;
@@ -38,6 +39,7 @@ export const PackListItem: React.FC<{ pack: PackInfo }> = ({ pack }) => {
       <div className="min-w-0 flex-1">
         <div className={`break-words text-base font-bold leading-snug sm:text-lg ${isBroken ? 'text-red-600' : ''}`}>{isBroken ? 'Не удалось прочитать пак' : name || file}</div>
         <div className="break-all text-sm text-gray-600">{file}</div>
+        <PackIntegrityNote file={file} />
       </div>
       <div className="flex shrink-0 gap-2">
         <Button type="primary" className="flex-1 sm:flex-none" onClick={handleChoosePack} loading={starting} disabled={isBroken}>Играть</Button>

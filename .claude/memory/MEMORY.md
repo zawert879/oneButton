@@ -31,7 +31,7 @@
 
 ## Plans
 
-- [improvements](plans/improvements.md) — аудит закрыт; открытые: целостность паков, обложки, окно запуска, подпись
+- [improvements](plans/improvements.md) — аудит закрыт; открытые: обложки, окно запуска, подпись
 
 ---
 

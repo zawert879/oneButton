@@ -13,6 +13,7 @@ export const page = (fields: Partial<PageSnapshotType>): PageSnapshotType => ({
   voice: null,
   html: null,
   htmlFile: null,
+  point: null,
   isMarker: false,
   ...fields,
 })

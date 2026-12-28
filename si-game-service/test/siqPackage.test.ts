@@ -48,6 +48,17 @@ describe('SiqPackage model', () => {
     }
   })
 
+  test.each([
+    ['final', RoundType.FINAL],
+    ['themeList', RoundType.FINAL],
+    ['standart', RoundType.DEFAULT],
+    ['table', RoundType.DEFAULT],
+    ['constructor', RoundType.DEFAULT],
+  ])('round type "%s" → %s', (roundType, expected) => {
+    const pack = new SiqPackage(parseSIQ(packFile(makeTempDir('round-'), { 'content.xml': packageXml('<question price="1"/>', { roundType }) })))
+    expect(pack.rounds[0].type).toBe(expected)
+  })
+
   test('round navigation, isLastRound and progress', () => {
     const pack = new SiqPackage(parseSIQ(packFile(makeTempDir('nav-'), siq5Entries())))
     expect(pack.roundIndex).toBe(0)

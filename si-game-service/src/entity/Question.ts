@@ -1,8 +1,9 @@
 import { v4 as uuid } from 'uuid'
 import { CostType, QuestionAnswerType, QuestionType, SelectionModeType } from '../data'
 import { type SIQ } from '../serverTypes'
-import { type PageSnapshotType, type PayloadStartQuestion } from '../types'
-import { numberOf, textList, textOf, toArray } from '../utils/siqValue'
+import { type AnswerPoint, type PagePoint, type PageSnapshotType, type PayloadStartQuestion } from '../types'
+import { isAbsoluteUrl, isObject, isTrue, mediaRef, numberOf, textList, textOf, toArray } from '../utils/siqValue'
+import { parseAnswerPoint } from '../utils/answerPoint'
 import { type Page } from './Page'
 import { PageBuilder } from './PageBuilder'
 
@@ -13,31 +14,28 @@ type ScenarioAtom = SIQ.Content.Package.Round.Theme.Question.ScenarioAtom
 type SelectPrice = NonNullable<PayloadStartQuestion['selectPrice']>
 type AnswerGroupItem = PayloadStartQuestion['answerGroup'][number]
 
-const siq5Types: Record<string, QuestionType> = {
-  stake: QuestionType.STAKE,
-  secret: QuestionType.SECRET,
-  secretPublicPrice: QuestionType.SECRET_PUBLIC_PRICE,
-  secretNoQuestion: QuestionType.SECRET_NO_QUESTION,
-  noRisk: QuestionType.NO_RISC,
-}
+const siq5Types = new Map<string, QuestionType>([
+  ['stake', QuestionType.STAKE],
+  ['secret', QuestionType.SECRET],
+  ['secretPublicPrice', QuestionType.SECRET_PUBLIC_PRICE],
+  ['secretNoQuestion', QuestionType.SECRET_NO_QUESTION],
+  ['noRisk', QuestionType.NO_RISC],
+  ['forYourself', QuestionType.NO_RISC],
+  ['simple', QuestionType.DEFAULT],
+  ['withButton', QuestionType.DEFAULT],
+])
 
-const siq4Types: Record<string, QuestionType> = {
-  cat: QuestionType.SECRET,
-  bagcat: QuestionType.SECRET,
-  auction: QuestionType.STAKE,
-  sponsored: QuestionType.NO_RISC,
-}
+const siq4Types = new Map<string, QuestionType>([
+  ['cat', QuestionType.SECRET],
+  ['bagcat', QuestionType.SECRET],
+  ['auction', QuestionType.STAKE],
+  ['sponsored', QuestionType.NO_RISC],
+])
+
+const POINT_ANSWER = 'point'
+const CLIENT_ANSWER = 'client'
 
 const passiveParams = new Set(['answerType', 'answerOptions', 'answerDeviation'])
-
-const isObject = <T>(value: T): value is Exclude<T, string | number | boolean | null | undefined> =>
-  typeof value === 'object' && value !== null
-
-const mediaRef = (value: string): string => value.startsWith('@') ? value.slice(1) : value
-
-const isAbsoluteUrl = (value: string): boolean => /^([a-z][a-z\d+.-]*:|\/\/)/i.test(value.trim())
-
-const isTrue = (value: string | undefined): boolean => value?.trim().toLowerCase() === 'true'
 
 const setHtml = (pageBuilder: PageBuilder, value: string, isPackFile: boolean) => {
   if (isPackFile) {
@@ -55,6 +53,7 @@ const setAtomHtml = (pageBuilder: PageBuilder, text: string) => {
 export class Question {
   readonly id: string
   readonly comments: string | null
+  readonly showmanComments: string | null
   readonly rightAnswer: string[] | null
   readonly wrongAnswer: string[] | null
   readonly price: number
@@ -68,11 +67,13 @@ export class Question {
   private _selectionMode: SelectionModeType | null = null
   private _isAvailable: boolean
   private _answerType: QuestionAnswerType = QuestionAnswerType.DEFAULT
+  private _answerPoint: AnswerPoint | null = null
 
   constructor(questionData: QuestionData, themeName: string) {
     this.id = uuid()
     this._themeName = themeName
     this.comments = textOf(questionData.info?.comments)
+    this.showmanComments = textOf(questionData.info?.showmanComments)
 
     const rightAnswer = textList(questionData.right?.answer)
     this.rightAnswer = rightAnswer.length > 0 ? rightAnswer : null
@@ -84,17 +85,17 @@ export class Question {
 
     const params = toArray(questionData.params?.param).filter(param => isObject(param))
     if (params.length > 0) {
-      this.type = siq5Types[questionData.attributes?.type ?? ''] ?? QuestionType.DEFAULT
+      this.type = siq5Types.get(questionData.attributes?.type ?? '') ?? QuestionType.DEFAULT
       this.parseAnswerGroup(params)
       this.parseParams(params)
       return
     }
 
     if (isObject(questionData.type)) {
-      this.type = siq4Types[questionData.type.attributes?.name ?? ''] ?? QuestionType.DEFAULT
+      this.type = siq4Types.get(questionData.type.attributes?.name ?? '') ?? QuestionType.DEFAULT
       this.parseTypeParams(questionData.type)
     } else {
-      this.type = siq5Types[questionData.attributes?.type ?? ''] ?? QuestionType.DEFAULT
+      this.type = siq5Types.get(questionData.attributes?.type ?? '') ?? QuestionType.DEFAULT
     }
 
     const atoms = toArray(questionData.scenario?.atom)
@@ -143,6 +144,15 @@ export class Question {
     return this._answerType
   }
 
+  public get answerPoint(): AnswerPoint | null {
+    return this._answerPoint
+  }
+
+  public get hasHtmlPage(): boolean {
+    const page = this.currentPage
+    return page !== null && (page.html !== null || page.htmlFile !== null)
+  }
+
   public get answerGroup(): AnswerGroupItem[] {
     return this._answerGroup
   }
@@ -165,8 +175,13 @@ export class Question {
     return false
   }
 
+  public get isAnswerPage(): boolean {
+    const { markerIndex } = this
+    return markerIndex >= 0 && this._pageIndex >= markerIndex
+  }
+
   public goToAnswer(): boolean {
-    const markerIndex = this._pages?.findIndex(page => page.isMarker) ?? -1
+    const { markerIndex } = this
     const answerIndex = markerIndex >= 0 ? markerIndex : this.pagesCount - 1
     if (answerIndex <= this._pageIndex) {
       return false
@@ -174,6 +189,10 @@ export class Question {
 
     this._pageIndex = answerIndex
     return true
+  }
+
+  private get markerIndex(): number {
+    return this._pages?.findIndex(page => page.isMarker) ?? -1
   }
 
   private parseAnswerGroup(params: Param[]): void {
@@ -258,8 +277,29 @@ export class Question {
       }
     }
 
+    pageBuilder.endSection()
+    this.parseAnswerType(params, pageBuilder.lastImage)
     const answerParam: Param | null = answer
     this.finishPages(pageBuilder, answerParam ? () => this.fillPages(answerParam.item, pageBuilder) : null)
+  }
+
+  private parseAnswerType(params: Param[], image: string | null) {
+    if (this._answerType !== QuestionAnswerType.DEFAULT) {
+      return
+    }
+
+    const valueOf = (name: string) => textOf(params.find(param => param.attributes?.name === name)?.['#text'])
+    const answerType = valueOf('answerType')?.trim()
+    if (answerType === CLIENT_ANSWER) {
+      this._answerType = QuestionAnswerType.Client
+      return
+    }
+
+    const point = answerType === POINT_ANSWER ? parseAnswerPoint(this.rightAnswer?.[0], valueOf('answerDeviation')) : null
+    if (point && image !== null) {
+      this._answerType = QuestionAnswerType.Point
+      this._answerPoint = { image, ...point }
+    }
   }
 
   private parseNumberSet(param: Param): SelectPrice | null {
@@ -407,7 +447,21 @@ export class Question {
   }
 
   private finishPages(pageBuilder: PageBuilder, fillAnswer: (() => number) | null) {
-    pageBuilder.endSection().setMarker(true)
+    pageBuilder.endSection()
+    if (this._answerPoint) {
+      const { image, ...point } = this._answerPoint
+      pageBuilder.setMarker(true).setImage(image).setPoint(point satisfies PagePoint).saveAndNextPage()
+      fillAnswer?.()
+      this._pages = pageBuilder.finish()
+      return
+    }
+
+    if (this._answerType === QuestionAnswerType.Client && !fillAnswer && !this.rightAnswer) {
+      this._pages = pageBuilder.finish()
+      return
+    }
+
+    pageBuilder.setMarker(true)
     const answerItems = fillAnswer ? fillAnswer() : 0
     if (answerItems === 0 && this.rightAnswer) {
       pageBuilder.setText(this.rightAnswer[0])

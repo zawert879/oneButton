@@ -876,10 +876,12 @@ describe('Game: snapshots', () => {
       payload: {
         id: secret.id,
         comments: null,
-        currentPage: { text: 'Кот в мешке', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, isMarker: false },
-        nextPage: { text: 'B', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, isMarker: true },
+        showmanComments: null,
+        currentPage: { text: 'Кот в мешке', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, point: null, isMarker: false },
+        nextPage: { text: 'B', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, point: null, isMarker: true },
         pageIndex: 0,
         pagesCount: 2,
+        isAnswer: false,
         isAvailable: true,
         price: 400,
         rightAnswer: ['B'],
@@ -895,6 +897,7 @@ describe('Game: snapshots', () => {
           { answer: '42', variant: 'C' },
         ],
         answerType: 'group',
+        answerPoint: null,
       },
     })
 
@@ -904,10 +907,11 @@ describe('Game: snapshots', () => {
     expect(questionScreen.payload).toEqual(game.getQuestionPayload(secret))
     game.next()
     expect(game.getQuestionPagePayload()).toEqual({
-      currentPage: { text: 'B', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, isMarker: true },
+      currentPage: { text: 'B', replic: null, image: null, video: null, voice: null, html: null, htmlFile: null, point: null, isMarker: true },
       nextPage: null,
       pageIndex: 1,
       pagesCount: 2,
+      isAnswer: true,
     })
 
     game.next()
@@ -990,8 +994,92 @@ describe('Game: snapshots', () => {
     game.selectQuestion(question(game, 100).id)
     game.package!.setCurrentQuestion(null)
     expect(game.getScreenData().screen).toBe(Screen.Table)
-    expect(game.getQuestionPagePayload()).toEqual({ currentPage: null, nextPage: null, pageIndex: 0, pagesCount: 0 })
+    expect(game.getQuestionPagePayload()).toEqual({ currentPage: null, nextPage: null, pageIndex: 0, pagesCount: 0, isAnswer: false })
     game.next()
     expect(game.screen).toBe(Screen.Table)
+  })
+})
+
+describe('Game: an HTML mini-game reports the answer', () => {
+  const html = '<item type="html" isRef="True">maze.html</item>'
+  const xml = packageXml(`
+    <question price="100" type="forAll"><params>
+      <param name="question" type="content"><item>Найди выход</item>${html}</param>
+      <param name="answerType">client</param>
+    </params><right><answer /></right></question>
+    <question price="200"><params>
+      <param name="question" type="content">${html}<item>Сколько тарелок?</item></param>
+    </params><right><answer>6</answer></right></question>
+  `)
+
+  const start = async (price: number, pages: number) => {
+    const game = newGame()
+    await game.loadPack(writeZip(path.join(makeTempDir('html-game-'), 'html.siq'), { 'content.xml': xml, 'Html/maze.html': '<p>maze</p>' }))
+    const kolya = game.addPlayer({ name: 'Коля', keyboardKey: 'KeyK' })
+    const olya = game.addPlayer({ name: 'Оля', keyboardKey: 'KeyO' })
+    while (game.screen !== Screen.Table) {
+      game.next()
+    }
+
+    const current = question(game, price)
+    game.selectQuestion(current.id)
+    for (let index = 0; index < pages; index++) {
+      game.next()
+    }
+
+    const answer = (playerId: string, isRight: boolean, pageIndex = current.pageIndex) => {
+      game.answerHtml({ questionId: current.id, pageIndex, playerId, isRight })
+    }
+
+    return { game, kolya, olya, current, answer }
+  }
+
+  test('a wrong answer passes the turn, a right one wins and leaves the game on the screen', async () => {
+    const { game, kolya, olya, current, answer } = await start(100, 1)
+    game.playerUsedButton('KeyK')
+    game.playerUsedButton('KeyO')
+
+    answer(olya.id, true)
+    expect(game.queuePlayersIds).toEqual([kolya.id, olya.id])
+
+    answer(kolya.id, false)
+    answer(kolya.id, false)
+    expect([kolya.score, olya.score]).toEqual([-100, 0])
+    expect(game.queuePlayersIds).toEqual([olya.id])
+
+    answer(olya.id, true)
+    answer(olya.id, true)
+    expect([kolya.score, olya.score]).toEqual([-100, 100])
+    expect(game.isButtonsActive).toBe(false)
+    expect(game.screen).toBe(Screen.Question)
+    expect(current.currentPage?.htmlFile).toBe('maze.html')
+
+    game.next()
+    expect(game.screen).toBe(Screen.Table)
+  })
+
+  test('nothing is counted outside of the page with the game', async () => {
+    const { game, kolya, answer } = await start(100, 0)
+    game.playerUsedButton('KeyK')
+    answer(kolya.id, true)
+    expect(kolya.score).toBe(0)
+
+    game.next()
+    answer(kolya.id, true, 0)
+    expect(kolya.score).toBe(0)
+    game.answerHtml({ questionId: 'other', pageIndex: 1, playerId: kolya.id, isRight: true })
+    expect(kolya.score).toBe(0)
+
+    game.cancelQuestion()
+    answer(kolya.id, true)
+    expect(kolya.score).toBe(0)
+  })
+
+  test('an ordinary question with an HTML page goes on to its answer', async () => {
+    const { game, kolya, current, answer } = await start(200, 0)
+    game.playerUsedButton('KeyK')
+    answer(kolya.id, true)
+    expect(kolya.score).toBe(200)
+    expect(current.currentPage).toMatchObject({ isMarker: true, text: '6' })
   })
 })

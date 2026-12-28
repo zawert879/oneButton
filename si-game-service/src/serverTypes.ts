@@ -26,6 +26,9 @@ export declare namespace SIQ {
         tag?: OneOrMany<Text>;
       };
       info?: Package.Info;
+      files?: {
+        file?: OneOrMany<Package.File>;
+      };
       rounds?: {
         round?: OneOrMany<Package.Round>;
       };
@@ -52,6 +55,14 @@ export declare namespace SIQ {
           source?: OneOrMany<Text>;
         };
         comments?: Text;
+        showmanComments?: Text;
+      }
+
+      export type File = {
+        attributes?: {
+          name?: string;
+          hash?: string;
+        };
       }
 
       export type Round = {

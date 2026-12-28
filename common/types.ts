@@ -139,6 +139,9 @@ export type Dao = {
   type: Event.RestartPartyGame;
   payload: RequestVoid;
 } | {
+  type: Event.AnswerHtml;
+  payload: RequestAnswerHtml;
+} | {
   type: Event.FinishPartyGame;
   payload: RequestFinishPartyGame;
 } | {
@@ -225,6 +228,13 @@ export type RequestPartyGames = {
 
 export type RequestSetPartyBots = {
   count: number;
+}
+
+export type RequestAnswerHtml = {
+  questionId: string;
+  pageIndex: number;
+  playerId: string;
+  isRight: boolean;
 }
 
 export type RequestFinishPartyGame = {
@@ -382,6 +392,13 @@ export type PackInfo = {
 }
 export type ResponseGetPacks = PackInfo[]
 
+export type PackIntegrity = {
+  total: number;
+  missing: string[];
+  damaged: string[];
+  changed: string[];
+}
+
 export type Player = {
   id: string;
   name: string;
@@ -429,6 +446,7 @@ export type PayloadQuestionPage = {
   nextPage: PageSnapshotType | null;
   pageIndex: number;
   pagesCount: number;
+  isAnswer: boolean;
 }
 export type EventUpdateScoreValue = {
   scoreValue: number;
@@ -452,10 +470,12 @@ export type PayloadStartScreensaver = {}
 export type PayloadStartQuestion = {
   id: string;
   comments: string | null;
+  showmanComments: string | null;
   currentPage: PageSnapshotType | null;
   nextPage: PageSnapshotType | null;
   pageIndex: number;
   pagesCount: number;
+  isAnswer: boolean;
   isAvailable: boolean;
   price: number;
   rightAnswer: string[] | null;
@@ -467,6 +487,7 @@ export type PayloadStartQuestion = {
   currentSelector: string | null;
   answerType: QuestionAnswerType;
   answerGroup: { answer: string | { ['#text']: string}, variant: string }[];
+  answerPoint: AnswerPoint | null;
 }
 export type PayloadStartRoundName = {
   name: string;
@@ -542,6 +563,16 @@ export type PartyState = {
   stageId: string | null;
 }
 
+export type PagePoint = {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export type AnswerPoint = PagePoint & {
+  image: string;
+}
+
 export type PageSnapshotType = {
   text: string | null;
   replic: string | null;
@@ -550,5 +581,6 @@ export type PageSnapshotType = {
   voice: string | null;
   html: string | null;
   htmlFile: string | null;
+  point: PagePoint | null;
   isMarker: boolean;
 }

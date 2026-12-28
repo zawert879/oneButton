@@ -40,6 +40,10 @@ function readContentEntry(zip: AdmZip, filePath: string): AdmZip.IZipEntry {
   return entry
 }
 
+export function readContent(zip: AdmZip, filePath: string): SIQ.Content {
+  return parseContent(readContentEntry(zip, filePath), filePath)
+}
+
 // eslint-disable-next-line @typescript-eslint/naming-convention
 export function parseSIQ(filePath: string): Data {
   const zip = new AdmZip(filePath)
@@ -49,7 +53,7 @@ export function parseSIQ(filePath: string): Data {
     audios: new Map(),
     videos: new Map(),
     htmls: new Map(),
-    content: parseContent(readContentEntry(zip, filePath), filePath),
+    content: readContent(zip, filePath),
   }
 
   for (const entry of zip.getEntries()) {
@@ -69,6 +73,6 @@ export function parseSIQ(filePath: string): Data {
 
 export function readSiqName(filePath: string): string {
   const zip = new AdmZip(filePath)
-  const content = parseContent(readContentEntry(zip, filePath), filePath)
+  const content = readContent(zip, filePath)
   return textOf(content.package?.attributes?.name) ?? ''
 }

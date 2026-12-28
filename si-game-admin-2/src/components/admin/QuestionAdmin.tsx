@@ -2,12 +2,14 @@ import { FC, ReactNode } from "react";
 import { StopOutlined } from "@ant-design/icons";
 import { costToString, getLocalizedQuestionType } from "@/utils/utils";
 import { QuestionAnswerType, QuestionType, SelectionModeType } from "@/data";
-import { PageSnapshotType, PayloadQuestionPage, PayloadStartQuestion } from "@/types";
+import { AnswerPoint, PageSnapshotType, PayloadQuestionPage, PayloadStartQuestion } from "@/types";
 import { AdminPage } from "./AdminPage";
 import { HostReplic, hasReplic } from "./HostReplic";
+import { PointImage } from "../question/PointImage";
 import { FitText } from "../FitText";
 import { useGameStore } from "@/store/game";
 import { mediaUrl } from "@/utils/api";
+import { hasOptions, rightVariants } from "@/utils/answer";
 import { formatPageText } from "@/utils/utils";
 
 const PANEL_LABEL = "shrink-0 text-[11px] font-bold uppercase leading-4 tracking-wider";
@@ -55,9 +57,6 @@ const answerText = (question: PayloadStartQuestion): string => {
   return answers.map(answer => optionText(question, answer)).join("\n")
 }
 
-const hasOptions = (question: PayloadStartQuestion): boolean =>
-  question.answerType === QuestionAnswerType.Group && question.answerGroup.length > 0;
-
 const Chip: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
   <span className="inline-flex max-w-full items-baseline gap-1 rounded-md bg-blue-950/50 px-2 py-0.5 text-sm leading-5">
     <span className="shrink-0 text-blue-200">{label}:</span>
@@ -86,11 +85,11 @@ const optionsTextSize = (count: number): string => {
 
 const AnswerOptions: FC<{ question: PayloadStartQuestion }> = ({ question }) => {
   const gameId = useGameStore(state => state.gameId)
-  const right = new Set((question.rightAnswer ?? []).map(answer => answer.trim().toLowerCase()))
+  const right = rightVariants(question)
   return (
     <ul aria-label="Варианты ответа" className={`m-0 grid shrink-0 list-none auto-rows-min grid-cols-1 gap-1 p-0 sm:grid-cols-2 lg:max-h-[62%] lg:min-h-0 lg:shrink lg:overflow-y-auto ${optionsTextSize(question.answerGroup.length)}`}>
       {question.answerGroup.map(option => {
-        const isRight = right.has(option.variant.trim().toLowerCase())
+        const isRight = right.has(option.variant)
         return (
           <li
             key={option.variant}
@@ -112,23 +111,43 @@ const AnswerOptions: FC<{ question: PayloadStartQuestion }> = ({ question }) => 
   )
 }
 
+const Comment: FC<{ label: string; text: string }> = ({ label, text }) => (
+  <>
+    <div className={`${PANEL_LABEL} text-amber-700`}>{label}</div>
+    <div className={`${text.length > 200 ? "h-28" : "h-16"} min-h-0 shrink-0 lg:h-auto lg:min-h-[2rem] lg:shrink lg:flex-[2]`}>
+      <FitText align="left" min={11} className="text-sm lg:text-lg">{text}</FitText>
+    </div>
+  </>
+)
+
+const PointAnswer: FC<{ point: AnswerPoint }> = ({ point }) => {
+  const gameId = useGameStore(state => state.gameId)
+  return (
+    <div className="h-56 min-h-0 shrink-0 sm:h-64 lg:h-auto lg:min-h-[6rem] lg:shrink lg:flex-[4]">
+      <PointImage src={mediaUrl(gameId, "Images", point.image)} point={point} />
+    </div>
+  )
+}
+
+const CLIENT_ANSWER = "Мини-игра на ТВ засчитает ответ сама. Играет тот, кто первым нажал кнопку."
+
+const NO_ANSWER = "Ответ в паке не указан"
+
 const AnswerPanel: FC<{ question: PayloadStartQuestion; className?: string }> = ({ question, className }) => {
   const answer = answerText(question)
   const comments = question.comments?.trim()
+  const showmanComments = question.showmanComments?.trim()
+  const point = question.answerPoint
   return (
     <section aria-label="Ответ" className={`flex min-w-0 flex-col gap-1 rounded-lg bg-amber-50 p-2 text-slate-900 lg:min-h-0 ${className ?? ""}`}>
       <div className={`${PANEL_LABEL} text-amber-700`}>Правильный ответ</div>
-      <div className={`${answerBoxHeight(answer.length)} min-h-0 shrink-0 lg:h-auto lg:min-h-[2.5rem] lg:shrink lg:flex-[3]`}>
+      {point ? <PointAnswer point={point} /> : <div className={`${answerBoxHeight(answer.length)} min-h-0 shrink-0 lg:h-auto lg:min-h-[2.5rem] lg:shrink lg:flex-[3]`}>
         {answer
           ? <FitText align="left" min={12} className="text-xl font-bold lg:text-4xl">{answer}</FitText>
-          : <div className="text-sm text-slate-500">Ответ в паке не указан</div>}
-      </div>
-      {comments && (<>
-        <div className={`${PANEL_LABEL} text-amber-700`}>Комментарий</div>
-        <div className={`${comments.length > 200 ? "h-28" : "h-16"} min-h-0 shrink-0 lg:h-auto lg:min-h-[2rem] lg:shrink lg:flex-[2]`}>
-          <FitText align="left" min={11} className="text-sm lg:text-lg">{comments}</FitText>
-        </div>
-      </>)}
+          : <div className="text-sm text-slate-500">{question.answerType === QuestionAnswerType.Client ? CLIENT_ANSWER : NO_ANSWER}</div>}
+      </div>}
+      {showmanComments && <Comment label="Комментарий для ведущего" text={showmanComments} />}
+      {comments && <Comment label="Комментарий" text={comments} />}
     </section>
   )
 }
@@ -181,7 +200,8 @@ const NextPanel: FC<{ page: PayloadQuestionPage["nextPage"]; className?: string 
 )
 
 export const QuestionAdmin: FC<{ question: PayloadStartQuestion, pageData: PayloadQuestionPage, isPreparation: boolean }> = ({ question, pageData, isPreparation }) => {
-  const wideAnswer = answerText(question).length > 60 || (question.comments?.trim().length ?? 0) > 200
+  const longestComment = Math.max(question.comments?.trim().length ?? 0, question.showmanComments?.trim().length ?? 0)
+  const wideAnswer = !!question.answerPoint || answerText(question).length > 60 || longestComment > 200
   const span = wideAnswer ? "col-span-2 md:col-span-1" : ""
   return (
     <div className="flex flex-col gap-2 p-2 sm:p-3 lg:h-full lg:min-h-0">

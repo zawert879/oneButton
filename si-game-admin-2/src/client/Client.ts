@@ -3,6 +3,7 @@ import { DEFAULT_REQUEST_TIMEOUT, Socket } from './Socket'
 import { ClientErrorCode, RequestError } from './errors'
 import type {
   Dao,
+  RequestAnswerHtml,
   RequestFinishPartyGame,
   RequestUpdateMediaPlayer,
   ResponseGetGame,
@@ -202,6 +203,10 @@ export class Client {
       return
     }
     this.socket.send<ResponseVoid>({ type: Event.KeyPress, payload: { key, code } }, KEY_PRESS_TIMEOUT).catch(() => undefined)
+  }
+
+  async answerHtml(answer: RequestAnswerHtml): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.AnswerHtml, payload: answer })
   }
 
   async startKeySearch(playerId?: string): Promise<void> {

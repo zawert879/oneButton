@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { getLanCandidates } from '../src/startupBanner'
@@ -269,6 +270,122 @@ describe('REST API', () => {
       expect(fs.existsSync(outside)).toBe(true)
       expect(siqFiles()).toContain('keep.txt')
     })
+  })
+
+  describe('pack integrity', () => {
+    const sha256 = (content: string | Buffer) => createHash('sha256').update(content).digest('hex').toUpperCase()
+    const kinds = new Map([['Images', 'image'], ['Audio', 'audio'], ['Video', 'video'], ['Html', 'html']])
+    const itemOf = (name: string) => `<item type="${kinds.get(name.split('/')[0])}" isRef="True">${name.slice(name.indexOf('/') + 1)}</item>`
+    const packWith = (items: string, files: Record<string, string> = {}) =>
+      packageXml(`<question price="1"><params><param name="question" type="content">${items}</param></params></question>`)
+        .replace('<rounds>', `<files>${Object.entries(files).map(([name, hash]) => `<file name="${name}" hash="${hash}"/>`).join('')}</files><rounds>`)
+    const manifest = (files: Record<string, string>) => packWith(Object.keys(files).map(name => itemOf(decodeURIComponent(name))).join(''), files)
+    const check = async (file: string) => {
+      const response = await fetch(`${server.base}/api/packs/integrity?file=${encodeURIComponent(file)}`)
+      return { status: response.status, body: await response.json() as unknown }
+    }
+
+    const store = (file: string, content: Buffer | string) => {
+      fs.writeFileSync(path.join(server.siqDir, file), content)
+    }
+
+    test('lists lost and changed files; encoded, plain and decomposed names are the same file', async () => {
+      const song = 'ID3 song '.repeat(500)
+      store('checked.siq', zipBuffer({
+        'content.xml': manifest({
+          'Images/pic 1.png': sha256(PNG),
+          'Images/plain name.png': sha256(PNG).toLowerCase(),
+          'Images/a%20b.png': sha256(PNG),
+          'Images/й.png': sha256(PNG),
+          'Audio/песня.mp3': sha256(song),
+          'Audio/other.mp3': sha256('another song'),
+          'Video/lost.mp4': sha256('video'),
+          'Images/no hash.png': '',
+        }),
+        'Images/pic%201.png': PNG,
+        'Images/plain name.png': PNG,
+        'Images/a%20b.png': PNG,
+        [`Images/${'й'.normalize('NFD')}.png`]: PNG,
+        [`Audio/${encodeURIComponent('песня.mp3')}`]: song,
+        'Audio/other.mp3': song,
+        'Images/no%20hash.png': PNG,
+        'Images/not listed.png': PNG,
+      }))
+      expect(await check('checked.siq')).toEqual({
+        status: 200,
+        body: { total: 8, missing: ['Video/lost.mp4'], damaged: [], changed: ['Audio/other.mp3'] },
+      })
+    })
+
+    test('a file that cannot be unpacked is damaged and does not stop the server', async () => {
+      const content = Buffer.from('abcdefgh'.repeat(400))
+      const pack = zipBuffer({ 'content.xml': manifest({ 'Audio/a.mp3': sha256(content) }), 'Audio/a.mp3': content })
+      const name = pack.indexOf('Audio/a.mp3')
+      pack.fill(0xFF, name + 'Audio/a.mp3'.length, name + 'Audio/a.mp3'.length + 12)
+      store('unpackable.siq', pack)
+      expect(await check('unpackable.siq')).toEqual({ status: 200, body: { total: 1, missing: [], damaged: ['Audio/a.mp3'], changed: [] } })
+      expect((await fetch(`${server.base}/api/health`)).status).toBe(200)
+    })
+
+    test('only the files the questions need are checked: a stale manifest is not a problem', async () => {
+      store('stale.siq', zipBuffer({
+        'content.xml': packWith(itemOf('Audio/song_cut.mp3'), { 'Audio/song.mp3': sha256('song'), 'Images/old.png': sha256(PNG) }),
+        'Audio/song_cut.mp3': 'cut',
+      }))
+      expect(await check('stale.siq')).toEqual({ status: 200, body: { total: 1, missing: [], damaged: [], changed: [] } })
+    })
+
+    test('a pack without a manifest is checked too; links, inline HTML and replics are not files', async () => {
+      const options = '<param name="answerOptions" type="group"><param name="A" type="content"><item type="image" isRef="True">A.PNG</item></param></param>'
+      store('no-manifest.siq', zipBuffer({
+        'content.xml': packWith(['Images/a.png', 'Html/game.html'].map(itemOf).join('')
+          + '<item type="image">https://example.com/b.png</item><item type="html">&lt;p&gt;hi&lt;/p&gt;</item><item placement="replic" type="audio">hello</item>')
+          .replace('</params>', `${options}</params>`),
+        'Images/a.png': PNG,
+      }))
+      expect(await check('no-manifest.siq')).toEqual({ status: 200, body: { total: 2, missing: ['Html/game.html'], damaged: [], changed: [] } })
+    })
+
+    test('a SIQ 4 pack: files are the atoms with @', async () => {
+      const atoms = '<atom type="image">@a.png</atom><atom type="voice">@lost.mp3</atom><atom type="video">http://example.com/c.mp4</atom><atom>@text</atom>'
+      store('siq4-files.siq', zipBuffer({ 'content.xml': packageXml(`<question price="1"><scenario>${atoms}</scenario></question>`), 'Images/a.png': PNG }))
+      expect(await check('siq4-files.siq')).toEqual({ status: 200, body: { total: 2, missing: ['Audio/lost.mp3'], damaged: [], changed: [] } })
+    })
+
+    test('a changed pack is checked again', async () => {
+      store('changing-files.siq', zipBuffer({ 'content.xml': manifest({ 'Images/x.png': sha256(PNG) }), 'Images/x.png': PNG }))
+      expect(await check('changing-files.siq')).toEqual({ status: 200, body: { total: 1, missing: [], damaged: [], changed: [] } })
+      store('changing-files.siq', zipBuffer({ 'content.xml': manifest({ 'Images/x.png': sha256(PNG) }) }))
+      expect(await check('changing-files.siq')).toEqual({ status: 200, body: { total: 1, missing: ['Images/x.png'], damaged: [], changed: [] } })
+    })
+
+    test('a broken pack is 422, an unknown one is 404', async () => {
+      store('broken-files.siq', 'garbage')
+      expect(await check('broken-files.siq')).toEqual({ status: 422, body: { error: 'INVALID_SIQ' } })
+      expect((await check('nothing.siq')).status).toBe(404)
+      expect((await check('../outside.siq')).status).toBe(404)
+    })
+  })
+
+  describe('requests from the HTML pages of a pack (Origin: null)', () => {
+    const headers = { origin: 'null' }
+
+    test('the API refuses them, media and pages are served', async () => {
+      store()
+      for (const [method, url] of [['GET', '/api/packs'], ['GET', '/API/packs'], ['DELETE', '/api/packs?file=keep-me.siq'], ['OPTIONS', '/api/packs?file=keep-me.siq'], ['POST', '/api/upload']]) {
+        // eslint-disable-next-line no-await-in-loop
+        expect((await fetch(`${server.base}${url}`, { method, headers })).status).toBe(403)
+      }
+
+      expect(siqFiles()).toContain('keep-me.siq')
+      expect((await fetch(`${server.base}/api/files/none/Images/a.png`, { headers })).status).toBe(404)
+      expect((await fetch(`${server.base}/_next/app.js`, { headers })).status).toBe(200)
+      expect((await fetch(`${server.base}/api/packs`, { headers: { origin: 'http://localhost:3000' } })).status).toBe(200)
+    })
+
+    const store = () => {
+      fs.writeFileSync(path.join(server.siqDir, 'keep-me.siq'), siq5)
+    }
   })
 
   describe('media files', () => {

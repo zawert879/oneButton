@@ -1,7 +1,9 @@
 import { FC, ReactNode, SyntheticEvent, useState } from "react";
 import { PageSnapshotType } from "@/types";
 import MediaPlayer, { MediaPlayerType } from "../MediaPlayer";
-import { HtmlContent, hasHtmlContent } from "./HtmlContent";
+import { hasHtmlContent } from "./HtmlContent";
+import { HtmlStage } from "./HtmlStage";
+import { PointImage } from "./PointImage";
 import { AudioVisual } from "./AudioVisual";
 import { VideoVisual } from "./VideoVisual";
 import { FitText } from "@/components/FitText";
@@ -13,11 +15,14 @@ const TEXT_ONLY = "text-[length:min(18vh,10vw)]";
 const TEXT_WITH_MEDIA = "text-[length:min(10vh,6vw)]";
 const TEXT_WITH_OPTIONS = "text-[length:min(11vh,6.5vw)]";
 const REPLIC_ONLY = "text-[length:min(10vh,6vw)]";
+const ANSWER_CAPTION = "text-[length:min(8vh,5vw)]";
 const REPLIC_CAPTION = "text-[length:min(5.5vh,3.4vw)]";
 
 const textShare = (length: number): number => (length <= 40 ? 24 : length <= 120 ? 32 : length <= 400 ? 42 : 52);
 
 const replicShare = (length: number): number => (length <= 60 ? 16 : length <= 180 ? 22 : 30);
+
+const answerShare = (length: number): number => (length <= 50 ? 16 : length <= 140 ? 24 : 32);
 
 type Visual = { key: string; node: ReactNode };
 
@@ -28,7 +33,8 @@ export const pageHasMedia = (page: PageSnapshotType): boolean => !!page.image ||
 export const Page: FC<{
   page: PageSnapshotType
   withOptions?: boolean
-}> = ({ page, withOptions }) => {
+  answer?: string
+}> = ({ page, withOptions, answer }) => {
   const gameId = useGameStore(state => state.gameId);
   const [portrait, setPortrait] = useState(false);
   const text = pageText(page);
@@ -45,16 +51,7 @@ export const Page: FC<{
   if (page.image) {
     visuals.push({
       key: "image",
-      node: (
-        <picture className="block w-full h-full">
-          <img
-            src={mediaUrl(gameId, "Images", page.image)}
-            alt=""
-            className="block w-full h-full object-contain"
-            onLoad={onImageLoad}
-          />
-        </picture>
-      ),
+      node: <PointImage src={mediaUrl(gameId, "Images", page.image)} point={page.point} onLoad={onImageLoad} />,
     });
   }
   if (page.video) {
@@ -64,7 +61,7 @@ export const Page: FC<{
     });
   }
   if (html) {
-    visuals.push({ key: "html", node: <HtmlContent page={page} gameId={gameId} /> });
+    visuals.push({ key: "html", node: <HtmlStage page={page} /> });
   }
   if (audioOnly) {
     visuals.push({ key: "audio", node: <AudioVisual /> });
@@ -121,6 +118,11 @@ export const Page: FC<{
         </div>
       )}
       <div className="flex-1 min-h-0 w-full">{body}</div>
+      {answer && (
+        <div className="shrink-0 min-h-0 w-full rounded-xl bg-black/40 px-[2vmin] py-[0.8vmin]" style={{ height: `${answerShare(answer.length)}%` }}>
+          <FitText className={ANSWER_CAPTION}>{answer}</FitText>
+        </div>
+      )}
       {caption}
     </div>
   );

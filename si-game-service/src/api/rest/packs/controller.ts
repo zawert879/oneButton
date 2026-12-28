@@ -3,8 +3,9 @@ import { type Context } from 'koa'
 import path from 'path'
 import { siqDir } from '../../../data'
 import { launcherStatus } from '../../../launcherStatus'
-import type { PackInfo, ResponseGetPacks } from '../../../types'
+import type { PackInfo, PackIntegrity, ResponseGetPacks } from '../../../types'
 import { findPackFile } from '../../../utils/packFiles'
+import { checkPackFiles } from '../../../utils/packIntegrity'
 import { readSiqName } from '../../../utils/parseSIQ'
 
 type CachedPack = {
@@ -13,10 +14,32 @@ type CachedPack = {
   pack: PackInfo;
 }
 
+type CachedIntegrity = {
+  mtimeMs: number;
+  size: number;
+  integrity: Promise<PackIntegrity>;
+}
+
 const packCache = new Map<string, CachedPack>()
+const integrityCache = new Map<string, CachedIntegrity>()
+let lastCheck: Promise<unknown> = Promise.resolve()
 
 export function forgetPackName(file: string) {
   packCache.delete(file)
+  integrityCache.delete(file)
+}
+
+async function packIntegrity(file: string, filePath: string): Promise<PackIntegrity> {
+  const { mtimeMs, size } = await fs.stat(filePath)
+  const cached = integrityCache.get(file)
+  if (cached && cached.mtimeMs === mtimeMs && cached.size === size) {
+    return cached.integrity
+  }
+
+  const integrity = lastCheck.then(async () => checkPackFiles(filePath))
+  lastCheck = integrity.catch(() => undefined)
+  integrityCache.set(file, { mtimeMs, size, integrity })
+  return integrity
 }
 
 async function packInfo(file: string): Promise<PackInfo> {
@@ -54,11 +77,29 @@ const packs = async (ctx: Context) => {
 
   for (const file of packCache.keys()) {
     if (!files.includes(file)) {
-      packCache.delete(file)
+      forgetPackName(file)
     }
   }
 
   ctx.body = result
+}
+
+const integrity = async (ctx: Context) => {
+  const { file } = ctx.query
+  const filePath = typeof file === 'string' ? await findPackFile(file) : null
+  if (!filePath || typeof file !== 'string') {
+    ctx.status = 404
+    ctx.body = { error: 'File not found' }
+    return
+  }
+
+  try {
+    ctx.body = await packIntegrity(file, filePath)
+  } catch (error) {
+    console.warn(`Не удалось проверить пак ${file}:`, error instanceof Error ? error.message : error)
+    ctx.status = 422
+    ctx.body = { error: 'INVALID_SIQ' }
+  }
 }
 
 const removePack = async (ctx: Context) => {
@@ -82,4 +123,4 @@ const removePack = async (ctx: Context) => {
   }
 }
 
-export default { packs, removePack }
+export default { packs, integrity, removePack }

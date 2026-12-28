@@ -10,6 +10,7 @@ import { SystemEvent } from './data'
 import { FRONTEND_STATIC_DIR, PACKAGES_DIR, PLAYERS_FILE, SIQ_DIR } from './config'
 import { isAdminToken } from './auth'
 import { serveFiles } from './api/files'
+import { isPackPageOrigin, refusePackPages } from './api/packPages'
 import { Controller } from './api/socket/Controller'
 import { Socket } from './api/socket/Socket'
 import { router } from './api/rest/router'
@@ -39,10 +40,14 @@ const io = new Server(httpServer, {
   cors: {
     origin: '*',
   },
+  allowRequest(request, callback) {
+    callback(null, !isPackPageOrigin(request.headers.origin))
+  },
 })
 
 const appState = new AppState(openRoster(PLAYERS_FILE))
 
+app.use(refusePackPages)
 app.use(cors())
 app.use(router.routes())
 app.use(router.allowedMethods())

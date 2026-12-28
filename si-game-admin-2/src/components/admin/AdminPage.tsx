@@ -2,7 +2,8 @@ import { FC, ReactNode } from "react";
 import { SoundOutlined } from "@ant-design/icons";
 import { PageSnapshotType } from "@/types";
 import MediaPlayer, { MediaPlayerType } from "../MediaPlayer";
-import { HtmlContent, hasHtmlContent } from "../question/HtmlContent";
+import { HostHtml, hasHtmlContent } from "../question/HtmlContent";
+import { PointImage } from "../question/PointImage";
 import { FitText } from "../FitText";
 import { AudioVisual } from "../question/AudioVisual";
 import { useGameStore } from "@/store/game";
@@ -22,15 +23,7 @@ export const AdminPage: FC<{
   if (page.image) {
     visuals.push({
       key: "image",
-      node: (
-        <picture className="block h-full w-full">
-          <img
-            src={mediaUrl(gameId, "Images", page.image)}
-            alt=""
-            className="block h-full w-full object-contain"
-          />
-        </picture>
-      ),
+      node: <PointImage src={mediaUrl(gameId, "Images", page.image)} point={page.point} />,
     });
   }
   if (page.video) {
@@ -45,7 +38,7 @@ export const AdminPage: FC<{
     });
   }
   if (hasHtmlContent(page)) {
-    visuals.push({ key: "html", node: <HtmlContent page={page} gameId={gameId} /> });
+    visuals.push({ key: "html", node: <HostHtml page={page} gameId={gameId} isPreview={isPreview} /> });
   }
 
   const audio = page.voice

@@ -233,6 +233,9 @@ export class Controller {
       [Event.KeyPress, this.gameRequest(Schema.requestKeyPress, ({ code }, game) => {
         game.playerUsedButton(code)
       }, isPublic)],
+      [Event.AnswerHtml, this.gameRequest(Schema.requestAnswerHtml, (answer, game) => {
+        game.answerHtml(answer)
+      }, isPublic)],
       [Event.StartKeySearch, this.gameRequest(Schema.requestStartKeySearch, ({ playerId }, game) => {
         game.startKeySearch(playerId)
       }, isPublic)],
