@@ -88,7 +88,7 @@ const onListening = async (port: number) => {
     console.error('Ошибка HTTP-сервера:', error)
   })
   if (!isPortExplicit && port !== PORT) {
-    console.log(`Порт ${PORT} занят, SI Game запущена на порту ${port}.`)
+    console.log(`Порт ${PORT} занят, oneButton запущен на порту ${port}.`)
   }
 
   if (isLauncherMode) {
@@ -100,11 +100,11 @@ const onListening = async (port: number) => {
 
 const onRunning = (port: number) => {
   if (isLauncherMode) {
-    fail(`На порту ${port} уже запущена SI Game: ${tvUrl(port)}`)
+    fail(`На порту ${port} уже запущен oneButton: ${tvUrl(port)}`)
     return
   }
 
-  console.log(`SI Game уже запущена: ${tvUrl(port)}`)
+  console.log(`oneButton уже запущен: ${tvUrl(port)}`)
   exitAfterOutput(0)
 }
 

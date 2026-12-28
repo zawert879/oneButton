@@ -117,7 +117,7 @@ describe('probing a port', () => {
     expect(await isPortBusy(port)).toBe(false)
   })
 
-  test('readHealth: only an SI Game server answers with its health', async () => {
+  test('readHealth: only an oneButton server answers with its health', async () => {
     const sigame: TestServer = await startServer()
     try {
       const packageJson = JSON.parse(fs.readFileSync(path.join(SERVICE_ROOT, 'package.json'), 'utf8')) as { version: string }
@@ -156,7 +156,7 @@ describe('listenSafely', () => {
     expect(portOf(target)).toBe(port)
   })
 
-  test('implicit port with SI Game on it: "running", nothing listens', async () => {
+  test('implicit port with oneButton on it: "running", nothing listens', async () => {
     const sigame = await startServer()
     try {
       const port = Number(new URL(sigame.base).port)
@@ -178,7 +178,7 @@ describe('listenSafely', () => {
     expect(portOf(target)).toBe(free)
   })
 
-  test('SI Game on a fallback port: "running" there', async () => {
+  test('oneButton on a fallback port: "running" there', async () => {
     const sigame = await startServer()
     try {
       const busy = portOf(await otherApp())
@@ -191,7 +191,7 @@ describe('listenSafely', () => {
     }
   })
 
-  test('treatRunningAsBusy: SI Game on the implicit port is skipped like any busy port', async () => {
+  test('treatRunningAsBusy: oneButton on the implicit port is skipped like any busy port', async () => {
     const sigame = await startServer()
     try {
       const port = Number(new URL(sigame.base).port)
@@ -207,7 +207,7 @@ describe('listenSafely', () => {
     }
   })
 
-  test('treatRunningAsBusy: SI Game on every candidate port gives an ephemeral port', async () => {
+  test('treatRunningAsBusy: oneButton on every candidate port gives an ephemeral port', async () => {
     const first = await startServer()
     const second = await startServer()
     try {
@@ -223,7 +223,7 @@ describe('listenSafely', () => {
     }
   })
 
-  test('treatRunningAsBusy does not change an explicit port: SI Game there is still a failure', async () => {
+  test('treatRunningAsBusy does not change an explicit port: oneButton there is still a failure', async () => {
     const sigame = await startServer()
     try {
       const port = Number(new URL(sigame.base).port)
@@ -247,7 +247,7 @@ describe('listenSafely', () => {
     expect([0, busy, alsoBusy]).not.toContain(result.port)
   })
 
-  test('explicit port taken by another program or by SI Game: failed, nothing listens, no fallback', async () => {
+  test('explicit port taken by another program or by oneButton: failed, nothing listens, no fallback', async () => {
     const busy = portOf(await otherApp())
     const target = http.createServer()
     expect(await listenSafely(target, { port: busy, isExplicit: true, host: HOST, fallbackPorts: [await freePort()] }))
@@ -325,7 +325,7 @@ describe('listenFailureMessage', () => {
 
   test.each([
     [failed('busy'), /Порт 4000 уже занят другой программой.*PORT/],
-    [failed('sigame'), /На порту 4000 уже запущена SI Game: http:\/\/10\.0\.0\.2:4000\//],
+    [failed('sigame'), /На порту 4000 уже запущен oneButton: http:\/\/10\.0\.0\.2:4000\//],
     [failed('error', 'EADDRINUSE'), /Порт 4000 уже занят.*PORT/],
     [failed('error', 'EACCES'), /порт 4000 \(EACCES\).*PORT/],
     [failed('error', 'EINVAL'), /Не удалось открыть порт 4000: listen EINVAL/],
@@ -373,17 +373,17 @@ describe('src/index.ts with an explicit PORT that is taken', () => {
     const result = await runIndex(port)
     expect(result.code).toBe(1)
     expect(result.stderr).toContain(`Порт ${port} уже занят другой программой`)
-    expect(result.stdout).not.toContain('SI Game запущена')
+    expect(result.stdout).not.toContain('oneButton запущен')
   }, 30_000)
 
-  test('taken by SI Game: says so and exits with code 1', async () => {
+  test('taken by oneButton: says so and exits with code 1', async () => {
     const sigame = await startServer()
     try {
       const port = Number(new URL(sigame.base).port)
       const result = await runIndex(port)
       expect(result.code).toBe(1)
-      expect(result.stderr).toMatch(new RegExp(`На порту ${port} уже запущена SI Game: http://[\\d.]+:${port}/`))
-      expect(result.stdout).not.toContain('SI Game запущена')
+      expect(result.stderr).toMatch(new RegExp(`На порту ${port} уже запущен oneButton: http://[\\d.]+:${port}/`))
+      expect(result.stdout).not.toContain('oneButton запущен')
     } finally {
       await sigame.close()
     }

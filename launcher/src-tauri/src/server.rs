@@ -11,7 +11,7 @@ use crate::platform;
 use crate::protocol::{self, Connections, Message};
 use crate::state::{Launcher, Status};
 
-pub const SIDECAR: &str = "sigame-server";
+pub const SIDECAR: &str = "onebutton-server";
 
 const STDERR_TAIL: usize = 8;
 const GRACEFUL_STOP: Duration = Duration::from_secs(2);

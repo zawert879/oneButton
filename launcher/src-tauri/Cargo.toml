@@ -1,12 +1,12 @@
 [package]
-name = "sigame-launcher"
+name = "onebutton-launcher"
 version = "1.2.0"
-description = "SI Game"
+description = "oneButton"
 edition = "2021"
 publish = false
 
 [lib]
-name = "sigame_launcher_lib"
+name = "onebutton_launcher_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]

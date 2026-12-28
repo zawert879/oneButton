@@ -98,7 +98,7 @@ pub fn show_startup_error(message: &str) {
     let text = wide(&format!(
         "Не удалось открыть окно игры.\n\n{message}\n\nОбычно не хватает компонента Microsoft Edge WebView2. Установите его с сайта Microsoft (Evergreen WebView2 Runtime) и запустите игру снова."
     ));
-    let caption = wide("SI Game");
+    let caption = wide("oneButton");
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),

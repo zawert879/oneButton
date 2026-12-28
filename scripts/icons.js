@@ -89,7 +89,7 @@ const render = (chrome, workDir, name, svg) => {
 const main = () => {
   const chrome = findChrome()
   const source = fs.readFileSync(sourceSvg, 'utf8')
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigame-icons-'))
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'onebutton-icons-'))
   try {
     for (const [name, files] of Object.entries(OUTPUTS)) {
       const png = render(chrome, workDir, name, VARIANTS[name](source))

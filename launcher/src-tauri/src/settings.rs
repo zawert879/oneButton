@@ -34,7 +34,8 @@ mod tests {
 
     #[test]
     fn round_trips_and_tolerates_garbage() {
-        let dir = std::env::temp_dir().join(format!("sigame-launcher-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("onebutton-launcher-test-{}", std::process::id()));
         let path = dir.join("launcher.json");
         assert_eq!(load(&path), Settings::default());
         let settings = Settings {

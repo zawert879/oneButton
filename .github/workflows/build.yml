@@ -27,19 +27,19 @@ jobs:
             target: aarch64-apple-darwin
             platform: mac-arm64
             artifact: macos-arm64
-            sidecar: sigame-server-aarch64-apple-darwin
+            sidecar: onebutton-server-aarch64-apple-darwin
             file: macos-arm64.dmg
           - runner: macos-latest
             target: x86_64-apple-darwin
             platform: mac-x64
             artifact: macos-x64
-            sidecar: sigame-server-x86_64-apple-darwin
+            sidecar: onebutton-server-x86_64-apple-darwin
             file: macos-x64.dmg
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
             platform: win
             artifact: windows-x64
-            sidecar: sigame-server-x86_64-pc-windows-msvc.exe
+            sidecar: onebutton-server-x86_64-pc-windows-msvc.exe
             file: windows-x64.exe
     defaults:
       run:
@@ -97,7 +97,7 @@ jobs:
       - name: Upload the launcher
         uses: actions/upload-artifact@v7
         with:
-          name: sigame-launcher-${{ matrix.artifact }}
-          path: release/SI-Game-*-${{ matrix.file }}
+          name: onebutton-launcher-${{ matrix.artifact }}
+          path: release/oneButton-*-${{ matrix.file }}
           if-no-files-found: error
           retention-days: 14

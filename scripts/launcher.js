@@ -88,14 +88,14 @@ const prepareSidecars = (names, flags) => {
 
 const ZSTD_LEVEL = 19
 const embeddedDir = path.join(tauriDir, 'embedded')
-const PORTABLE_NAMES = ['SI Game.exe', 'sigame-launcher.exe']
+const PORTABLE_NAMES = ['oneButton.exe', 'onebutton-launcher.exe']
 
 const embedServer = name => {
   const source = sidecarPath(name)
   const data = fs.readFileSync(source)
   const packed = zlib.zstdCompressSync(data, { params: { [zlib.constants.ZSTD_c_compressionLevel]: ZSTD_LEVEL } })
   fs.mkdirSync(embeddedDir, { recursive: true })
-  fs.writeFileSync(path.join(embeddedDir, 'sigame-server.zst'), packed)
+  fs.writeFileSync(path.join(embeddedDir, 'onebutton-server.zst'), packed)
   const mb = bytes => (bytes / 1e6).toFixed(1)
   console.log(`Embedded ${path.basename(source)}: ${mb(data.length)} MB -> ${mb(packed.length)} MB`)
 }
@@ -116,7 +116,7 @@ const buildPortable = (name, version) => {
     throw new Error(`tauri build produced no executable in ${path.relative(root, dir)}`)
   }
 
-  const target = path.join(releaseDir, `SI-Game-${version}-${suffix}`)
+  const target = path.join(releaseDir, `oneButton-${version}-${suffix}`)
   fs.mkdirSync(releaseDir, { recursive: true })
   fs.copyFileSync(built, target)
   console.log(`Created ${path.relative(root, target)} (${path.basename(built)})`)
@@ -153,7 +153,7 @@ const buildLauncher = (name, version) => {
   run(`yarn tauri build --target ${TARGETS[name].triple} --bundles ${bundle}`, launcherDir)
 
   const built = findBundle(bundleDir(name, bundle), extension, startedAt)
-  const target = path.join(releaseDir, `SI-Game-${version}-${suffix}`)
+  const target = path.join(releaseDir, `oneButton-${version}-${suffix}`)
   fs.mkdirSync(releaseDir, { recursive: true })
   fs.copyFileSync(built, target)
   console.log(`Created ${path.relative(root, target)} (${path.basename(built)})`)

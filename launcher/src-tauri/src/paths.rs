@@ -5,7 +5,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const WRITE_TEST: &str = ".sigame-write-test";
+const APP_DIR: &str = "oneButton";
+const WRITE_TEST: &str = ".onebutton-write-test";
 
 #[derive(Clone, Debug)]
 pub struct Paths {
@@ -45,23 +46,30 @@ impl Paths {
     }
 
     pub fn adopt_legacy_packs(&self) {
-        let Some(legacy) = legacy_dir() else {
-            return;
-        };
-        let legacy_siq = legacy.join("siq");
-        if legacy_siq == self.siq || !has_packs(&legacy_siq) || has_packs(&self.siq) {
-            return;
-        }
+        for legacy in legacy_dirs() {
+            let legacy_siq = legacy.join("siq");
+            if legacy_siq == self.siq || !has_packs(&legacy_siq) || has_packs(&self.siq) {
+                continue;
+            }
 
-        match move_packs(&legacy_siq, &self.siq) {
-            Ok(0) => {}
-            Ok(moved) => log::info!("Паки перенесены из {}: {moved}", display(&legacy_siq)),
-            Err(error) => log::warn!(
-                "Не удалось перенести паки из {}: {error}",
-                display(&legacy_siq)
-            ),
+            match move_packs(&legacy_siq, &self.siq) {
+                Ok(0) => {}
+                Ok(moved) => log::info!("Паки перенесены из {}: {moved}", display(&legacy_siq)),
+                Err(error) => log::warn!(
+                    "Не удалось перенести паки из {}: {error}",
+                    display(&legacy_siq)
+                ),
+            }
         }
     }
+}
+
+fn renamed(old: PathBuf, new: PathBuf) -> PathBuf {
+    if new.exists() || !old.is_dir() || fs::rename(&old, &new).is_ok() {
+        return new;
+    }
+
+    old
 }
 
 fn is_pack(path: &Path) -> bool {
@@ -138,19 +146,18 @@ fn data_dir() -> PathBuf {
         return dir;
     }
 
-    let fallback = system_dir();
     for candidate in preferred_dirs() {
         if is_writable(&candidate) {
             return candidate;
         }
     }
 
-    fallback
+    renamed(old_system_dir(), system_dir())
 }
 
 #[cfg(target_os = "macos")]
 fn preferred_dirs() -> Vec<PathBuf> {
-    vec![home_dir().join("SI Game")]
+    vec![renamed(old_home_dir(), home_dir().join(APP_DIR))]
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -159,35 +166,47 @@ fn preferred_dirs() -> Vec<PathBuf> {
 }
 
 #[cfg(target_os = "macos")]
-fn system_dir() -> PathBuf {
-    home_dir()
-        .join("Library")
-        .join("Application Support")
-        .join("SIGame")
+fn system_base() -> PathBuf {
+    home_dir().join("Library").join("Application Support")
 }
 
 #[cfg(windows)]
-fn system_dir() -> PathBuf {
-    env_path("LOCALAPPDATA")
-        .unwrap_or_else(|| home_dir().join("AppData").join("Local"))
-        .join("SIGame")
+fn system_base() -> PathBuf {
+    env_path("LOCALAPPDATA").unwrap_or_else(|| home_dir().join("AppData").join("Local"))
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-fn system_dir() -> PathBuf {
-    env_path("XDG_DATA_HOME")
-        .unwrap_or_else(|| home_dir().join(".local").join("share"))
-        .join("sigame")
+fn system_base() -> PathBuf {
+    env_path("XDG_DATA_HOME").unwrap_or_else(|| home_dir().join(".local").join("share"))
 }
 
-fn legacy_dir() -> Option<PathBuf> {
-    let legacy = system_dir();
-    legacy.is_dir().then_some(legacy)
+fn system_dir() -> PathBuf {
+    system_base().join(APP_DIR)
+}
+
+fn old_system_dir() -> PathBuf {
+    let name = if cfg!(any(windows, target_os = "macos")) {
+        "SIGame"
+    } else {
+        "sigame"
+    };
+    system_base().join(name)
+}
+
+fn old_home_dir() -> PathBuf {
+    home_dir().join("SI Game")
+}
+
+fn legacy_dirs() -> Vec<PathBuf> {
+    [old_home_dir(), old_system_dir(), system_dir()]
+        .into_iter()
+        .filter(|dir| dir.is_dir())
+        .collect()
 }
 
 #[cfg(target_os = "macos")]
 fn log_dir(_internal: &Path) -> PathBuf {
-    home_dir().join("Library").join("Logs").join("SIGame")
+    home_dir().join("Library").join("Logs").join(APP_DIR)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -215,7 +234,7 @@ mod tests {
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = env::temp_dir().join(format!("sigame-paths-{name}-{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("onebutton-paths-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -263,6 +282,26 @@ mod tests {
         assert_eq!(move_packs(&from, &to).unwrap(), 0);
         assert_eq!(fs::read(to.join("one.siq")).unwrap(), b"new");
         assert!(from.join("one.siq").is_file());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_folder_with_the_old_name_is_renamed_once() {
+        let root = temp_dir("rename");
+        let old = root.join("old");
+        let new = root.join("new");
+        fs::create_dir_all(old.join("siq")).unwrap();
+        fs::write(old.join("siq").join("one.siq"), b"one").unwrap();
+
+        assert_eq!(renamed(old.clone(), new.clone()), new);
+        assert!(new.join("siq").join("one.siq").is_file());
+        assert!(!old.exists());
+
+        fs::create_dir_all(&old).unwrap();
+        assert_eq!(renamed(old.clone(), new.clone()), new);
+        assert!(old.is_dir());
+        assert!(new.join("siq").join("one.siq").is_file());
 
         let _ = fs::remove_dir_all(&root);
     }

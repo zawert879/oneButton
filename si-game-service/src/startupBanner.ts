@@ -108,7 +108,7 @@ export const startupLinks = (port: number, adminToken: string | null, candidates
 
 const firewallHint = (): string => {
   if (process.platform === 'darwin') {
-    return 'разреши входящие подключения для sigame: Системные настройки → Сеть → Файрвол.'
+    return 'разреши входящие подключения для onebutton: Системные настройки → Сеть → Файрвол.'
   }
 
   if (process.platform === 'win32') {
@@ -122,7 +122,7 @@ export const printStartupBanner = (port: number, adminToken: string | null, siqD
   const links = startupLinks(port, adminToken, candidates)
 
   console.log('')
-  console.log('SI Game запущена')
+  console.log('oneButton запущен')
   console.log(`Порт: ${port}`)
   console.log(adminToken ? 'Управление игрой: только с admin-токеном (ADMIN_TOKEN)' : 'Управление игрой: открыто для всех в сети')
   console.log(`Паки: ${siqDir}`)

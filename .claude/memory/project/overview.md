@@ -1,6 +1,6 @@
 ---
 name: project-overview
-description: Что такое SI Game — состав репо, сценарий игры, устройства, порты, рантайм-каталоги, режимы поставки
+description: Что такое oneButton (бывшая SI Game) — состав репо, сценарий игры, устройства, порты, рантайм-каталоги, режимы поставки
 metadata:
   type: project
 ---
@@ -21,7 +21,7 @@ metadata:
 
 ## Сценарий и устройства
 
-1. Ведущий запускает приложение «SI Game» (окно запуска на Tauri, `launcher/`). Окно показывает адрес и QR для ТВ
+1. Ведущий запускает приложение «oneButton» (окно запуска на Tauri, `launcher/`). Окно показывает адрес и QR для ТВ
    (`http://<ip>:<port>/` → первая игра), QR для телефона ведущего (`/admin/`, с `?token=` при `ADMIN_TOKEN`),
    кнопки «Открыть пульт ведущего» и «Открыть экран игроков здесь» (Chrome/Edge `--app` на весь экран) и счётчик подключений.
    Сервер без окна (`yarn start`, `yarn package:*`) по-прежнему печатает ссылки и QR в консоль.
@@ -44,7 +44,7 @@ metadata:
 - Данные: из исходников — `siq/` и `packages/` в cwd; упакованный бинарник — `siq/` рядом с исполняемым файлом, если есть,
   иначе `~/Library/Application Support/SIGame` / `%LOCALAPPDATA%\SIGame`. Переопределяются `SIQ_DIR`/`PACKAGES_DIR`.
 - Медиа игры распаковываются в `PACKAGES_DIR/run-<pid>-<uuid>/<gameId>/`; состояние игр — только в памяти процесса.
-- Игроки (имя, кнопка, очки) — в `players.json` рядом с `PACKAGES_DIR` (в окне запуска на macOS — `~/SI Game/data/players.json`).
+- Игроки (имя, кнопка, очки) — в `players.json` рядом с `PACKAGES_DIR` (в окне запуска на macOS — `~/oneButton/data/players.json`).
 
 ## Режимы поставки
 

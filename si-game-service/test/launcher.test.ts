@@ -403,7 +403,7 @@ describe('src/index.ts with SIGAME_LAUNCHER=1', () => {
       expect(firstStatus).toBe('SIGAME_STATUS {"connections":{"player":0,"admin":0},"packsCount":2}')
       const readyIndex = run.lines.findIndex(line => line.startsWith('SIGAME_READY '))
       expect(run.lines[readyIndex + 1]).toBe(firstStatus)
-      expect(run.lines.join('\n')).not.toContain('SI Game запущена')
+      expect(run.lines.join('\n')).not.toContain('oneButton запущен')
 
       const base = `http://127.0.0.1:${ready.port}`
       const health = await (await fetch(`${base}/api/health`)).json() as unknown

@@ -40,7 +40,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Проект
 
-Клон «Своей игры» (SIGame) для офлайн-игры в LAN: играет `.siq`-паки. Один Node-процесс отдаёт REST, socket.io
+**oneButton** — игры для компании в одной комнате, у каждого своя кнопка: «Своя игра» по `.siq`-пакам и мини-игры «Одна кнопка».
+До 2026-12-28 приложение называлось SI Game; каталоги репо, `SIGAME_*`, `app: 'sigame'` в `/api/health` и ключи localStorage
+остались со старым именем — это внутренние метки, в интерфейсе их нет. Один Node-процесс отдаёт REST, socket.io
 и собранный статический фронтенд (порт `PORT`, по умолчанию 4000). Поставка — нативное окно запуска на Tauri 2
 (`launcher/`: DMG для macOS arm64/x64, NSIS-установщик Windows x64), внутри которого сервер работает сайдкаром;
 отдельные бинарники сервера и Docker не публикуются.
@@ -60,12 +62,12 @@ Node **24** (root `engines`), Yarn **1 (classic)**. В корне нет зав�
 ```zsh
 yarn build          # (корень) next export → tsc сервиса → копия si-game-admin-2/out в si-game-service/dist/public
 yarn start          # (корень) собранный сервер
-yarn package:win    # (корень) build + @yao-pkg/pkg → release/sigame.exe
-yarn package:mac    # (корень) → release/sigame-macos-arm64|x64 (+ .tar.gz), ad-hoc codesign — только на macOS
+yarn package:win    # (корень) build + @yao-pkg/pkg → release/onebutton.exe
+yarn package:mac    # (корень) → release/onebutton-macos-arm64|x64 (+ .tar.gz), ad-hoc codesign — только на macOS
 yarn package:all    # сайдкар для лаунчера: node scripts/package.js <mac-arm64|mac-x64|win> --sidecar [--skip-build]
 yarn smoke          # (корень) после build: поднимает сервер и проверяет страницы, ассеты, REST, socket.io
-yarn launcher:mac   # build → сайдкары → tauri build → release/SI-Game-<v>-macos-arm64|x64.dmg (локально CI=true, иначе Finder-скрипт DMG)
-yarn launcher:win   # только на Windows → release/SI-Game-<v>-windows-x64.exe (портативный: сервер зашит внутрь)
+yarn launcher:mac   # build → сайдкары → tauri build → release/oneButton-<v>-macos-arm64|x64.dmg (локально CI=true, иначе Finder-скрипт DMG)
+yarn launcher:win   # только на Windows → release/oneButton-<v>-windows-x64.exe (портативный: сервер зашит внутрь)
 yarn launcher:dev   # tauri dev с сайдкаром этой машины
 yarn launcher:icons # иконки из launcher/src-tauri/icons/source.svg
 
@@ -88,7 +90,7 @@ yarn build          # static export → out/
 Проверка изменения: `yarn typecheck && yarn lint` в затронутом приложении, `yarn test` для сервиса,
 `yarn build && yarn smoke` в корне (`yarn smoke <бинарник>` проверяет упакованный exe/mac-бинарник).
 CI: `check.yml` — то же на PR; `build.yml` — check + матрица лаунчера (macOS arm64/x64, Windows x64) в артефакты
-`sigame-launcher-*` на каждый push; `release.yml` — релиз DMG и установщика по тегу `v*`.
+`onebutton-launcher-*` на каждый push; `release.yml` — релиз DMG и установщика по тегу `v*`.
 
 Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управления), `SIQ_DIR`, `PACKAGES_DIR`, `PLAYERS_FILE`,
 `FRONTEND_STATIC_DIR` (`si-game-service/src/config.ts`, читаются один раз при импорте). Упакованный бинарник по умолчанию хранит данные не в cwd,
@@ -145,12 +147,13 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   «Далее» — в строке действий под превью экрана (`components/admin/HostActions.tsx`: отвечающий, ✕/✓, кнопка с подписью
   следующего шага, клавиша PageDown); на телефоне — вертикальная прокрутка, таблица игроков всегда доступна. Полосу цены на ТВ
   (`player/QuestionScore.tsx`) не менять — пользователь доволен её размером.
-- **Окно запуска.** `launcher/src-tauri` запускает сайдкар `sigame-server` (pkg-сборка сервера) с `SIGAME_LAUNCHER=1` и
-  `SIQ_DIR`/`PACKAGES_DIR` из `paths.rs`: macOS — `~/SI Game`, Windows и Linux — папка рядом с исполняемым файлом
-  (если туда нельзя писать — `%LOCALAPPDATA%\SIGame` / `~/Library/Application Support/SIGame`); паки лежат в `<данные>/siq`,
-  служебное — в `<данные>/data`. Паки из старого места переносятся при первом запуске (`Paths::adopt_legacy_packs`).
+- **Окно запуска.** `launcher/src-tauri` запускает сайдкар `onebutton-server` (pkg-сборка сервера) с `SIGAME_LAUNCHER=1` и
+  `SIQ_DIR`/`PACKAGES_DIR` из `paths.rs`: macOS — `~/oneButton`, Windows и Linux — папка рядом с исполняемым файлом
+  (если туда нельзя писать — `%LOCALAPPDATA%\oneButton` / `~/Library/Application Support/oneButton`); паки лежат в `<данные>/siq`,
+  служебное — в `<данные>/data`. Папка со старым именем (`~/SI Game`, `SIGame`) при первом запуске
+  переименовывается целиком (`renamed`), паки из других старых мест переносит `Paths::adopt_legacy_packs`.
   Сборка Windows — один портативный exe: сервер сжат zstd и зашит в бинарник (фича Cargo `embedded-server`,
-  `scripts/launcher.js` кладёт `launcher/src-tauri/embedded/sigame-server.zst`), при первом запуске распаковывается
+  `scripts/launcher.js` кладёт `launcher/src-tauri/embedded/onebutton-server.zst`), при первом запуске распаковывается
   в `<данные>/data` по метке версии. Сервер в этом режиме
   пишет в stdout `SIGAME_READY|SIGAME_STATUS|SIGAME_FAILED {json}` (`src/launcherStatus.ts`), считает сокеты по `auth.role`
   (`player`/`admin`, ставит `client/index.ts`) и завершается, когда закрыт stdin. Rust держит `LauncherState` и шлёт окну
@@ -181,9 +184,9 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   иначе будет эхо-петля. Chrome не даёт запускать звук до первого клика/клавиши на странице, а беззвучный автозапуск
   разрешает только `<video>`: ТВ показывает подсказку (`components/SoundUnlock.tsx`) и после нажатия догоняет пульт.
 - «Следующий/Предыдущий раунд» на краях пака — `GameError`, кнопки в меню блокируются по `progress`.
-- Windows-exe сервера: метаданные «SI Game» и иконку `scripts/package.js` ставит `resedit-cli` на копию базового Node из
+- Windows-exe сервера: метаданные «oneButton» и иконку `scripts/package.js` ставит `resedit-cli` на копию базового Node из
   кэша pkg-fetch до упаковки (`PKG_NODE_PATH`); правка готового exe ломает приложенный payload. Запрос брандмауэра Windows
-  называет свои правила по FileDescription («SI Game»), поэтому правило лаунчера называется «SI Game server».
+  называет свои правила по FileDescription («oneButton»), поэтому правило лаунчера называется «oneButton server».
 - Обрывы соединения клиентом (EPIPE, ECONNRESET при перемотке медиа) Koa не печатает — `app.on('error')` в `src/app.ts`
   регистрируется до `app.callback()`, иначе Koa добавит свой обработчик со стеком.
 - XML-парсер работает с `parseTagValue: false`: тексты пака всегда строки.

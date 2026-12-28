@@ -148,7 +148,7 @@ export const listenSafely = async (server: Server, options: ListenOptions): Prom
 export const listenFailureMessage = (result: Extract<ListenResult, { status: 'failed' }>, url: string): string => {
   const { port } = result
   if (result.reason === 'sigame') {
-    return `На порту ${port} уже запущена SI Game: ${url}. Открой её или запусти эту копию с другим PORT.`
+    return `На порту ${port} уже запущен oneButton: ${url}. Открой его или запусти эту копию с другим PORT.`
   }
 
   if (result.reason === 'busy') {

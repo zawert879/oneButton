@@ -45,7 +45,7 @@ const startServer = async executable => {
   }
 
   const port = await freePort()
-  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigame-smoke-'))
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'onebutton-smoke-'))
   const env = {
     ...process.env,
     PORT: String(port),

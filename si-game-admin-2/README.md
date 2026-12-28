@@ -1,4 +1,4 @@
-# si-game-admin-2 — фронтенд SI Game
+# si-game-admin-2 — фронтенд oneButton
 
 Интерфейс «Своей игры»: экран игроков (телевизор) и пульт ведущего (телефон/планшет).
 Next.js 14 (pages router) + antd 5 + Tailwind, состояние игры — zustand, связь с сервером — socket.io.

@@ -1,5 +1,5 @@
 {
-  "name": "sigame",
+  "name": "onebutton",
   "private": true,
   "bin": "si-game-service/dist/si-game-service/src/index.js",
   "engines": {

@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "SI Game",
+  "productName": "oneButton",
   "version": "1.2.0",
-  "identifier": "app.sigame.launcher",
+  "identifier": "app.onebutton.launcher",
   "build": {
     "frontendDist": "../src"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "SI Game",
+        "title": "oneButton",
         "width": 480,
         "height": 760,
         "minWidth": 420,
@@ -28,7 +28,7 @@
   "bundle": {
     "active": true,
     "targets": ["app", "dmg", "nsis"],
-    "publisher": "SI Game",
+    "publisher": "oneButton",
     "category": "TriviaGame",
     "shortDescription": "Своя игра для компании в одной сети",
     "icon": [
@@ -38,7 +38,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/sigame-server"],
+    "externalBin": ["binaries/onebutton-server"],
     "macOS": {
       "minimumSystemVersion": "13.5",
       "signingIdentity": "-",

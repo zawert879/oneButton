@@ -34,14 +34,14 @@
     connections: { player: Number(flag('player', '0')), admin: Number(flag('admin', '0')) },
     packsCount: Number(flag('packs', '3')),
     siqDir: flag('platform', 'macos') === 'windows'
-      ? 'C:\\Users\\Игорь Рожков\\AppData\\Local\\SIGame\\siq'
-      : '/Users/zawert/Library/Application Support/SIGame/siq',
-    logDir: '/Users/zawert/Library/Logs/SIGame',
+      ? 'C:\\Users\\Игорь Рожков\\AppData\\Local\\oneButton\\siq'
+      : '/Users/zawert/Library/Application Support/oneButton/siq',
+    logDir: '/Users/zawert/Library/Logs/oneButton',
     version: flag('version', '1.0.0'),
     platform: flag('platform', 'macos'),
     tvBrowser: flag('browser', '') || null,
     firewall: flag('firewall', flag('platform', 'macos') === 'windows' ? 'missing' : 'unsupported'),
-    serverPath: flag('platform', 'macos') === 'windows' ? 'C:\\Users\\Иван Петров\\AppData\\Local\\SI Game\\sigame-server.exe' : '/Applications/SI Game.app/Contents/MacOS/sigame-server',
+    serverPath: flag('platform', 'macos') === 'windows' ? 'C:\\Users\\Иван Петров\\AppData\\Local\\oneButton\\onebutton-server.exe' : '/Applications/oneButton.app/Contents/MacOS/onebutton-server',
   }
 
   const fail = new Set((flag('fail', '') || '').split(',').filter(Boolean))

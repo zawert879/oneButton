@@ -6,14 +6,14 @@ const path = require('path')
 const PKG_PACKAGE = '@yao-pkg/pkg@6.22.0'
 const PKG_FETCH_PACKAGE = '@yao-pkg/pkg-fetch@3.6.5'
 const RESEDIT_PACKAGE = 'resedit-cli@3.1.1'
-const APP_NAME = 'SI Game'
+const APP_NAME = 'oneButton'
 const NODE_RANGE = 'node24'
 const MIN_HOST_NODE_MAJOR = 22
 
 const TARGETS = {
-  win: { pkgTarget: `${NODE_RANGE}-win-x64`, output: 'sigame.exe', triple: 'x86_64-pc-windows-msvc' },
-  'mac-arm64': { pkgTarget: `${NODE_RANGE}-macos-arm64`, output: 'sigame-macos-arm64', triple: 'aarch64-apple-darwin' },
-  'mac-x64': { pkgTarget: `${NODE_RANGE}-macos-x64`, output: 'sigame-macos-x64', triple: 'x86_64-apple-darwin' },
+  win: { pkgTarget: `${NODE_RANGE}-win-x64`, output: 'onebutton.exe', triple: 'x86_64-pc-windows-msvc' },
+  'mac-arm64': { pkgTarget: `${NODE_RANGE}-macos-arm64`, output: 'onebutton-macos-arm64', triple: 'aarch64-apple-darwin' },
+  'mac-x64': { pkgTarget: `${NODE_RANGE}-macos-x64`, output: 'onebutton-macos-x64', triple: 'x86_64-apple-darwin' },
 }
 
 const GROUPS = {
@@ -49,7 +49,7 @@ const nativeTarget = () => {
 const sidecarPath = name => {
   const { triple } = TARGETS[name]
   const extension = triple.includes('windows') ? '.exe' : ''
-  return path.join(sidecarDir, `sigame-server-${triple}${extension}`)
+  return path.join(sidecarDir, `onebutton-server-${triple}${extension}`)
 }
 
 const run = (command, env = process.env) => {
@@ -87,7 +87,7 @@ const fetchBaseBinary = pkgTarget => {
 
 const brandWindowsBase = (pkgTarget, outputFile) => {
   const base = fetchBaseBinary(pkgTarget)
-  const branded = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sigame-base-')), `${path.basename(base)}.exe`)
+  const branded = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'onebutton-base-')), `${path.basename(base)}.exe`)
   const version = windowsFileVersion(serverVersion())
   const name = path.basename(outputFile)
   run([

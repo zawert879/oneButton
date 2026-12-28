@@ -1,6 +1,6 @@
 ---
 name: infra-deploy
-description: CI и десктопные релизы SI Game — build.yml собирает окно запуска (DMG arm64/x64, NSIS) на каждый push, release.yml публикует их по тегу v*
+description: CI и десктопные релизы oneButton — build.yml собирает окно запуска (DMG arm64/x64, NSIS) на каждый push, release.yml публикует их по тегу v*
 metadata:
   type: project
 ---
@@ -12,8 +12,8 @@ Docker-деплой (GHCR + dcm.zawserv.ru) удалён 2026-09-18 по реш�
 | Файл | Триггер | Что делает |
 |---|---|---|
 | `.github/workflows/check.yml` | pull_request, workflow_call | Linux: install (frozen) → typecheck/lint/test сервиса, typecheck/lint админки, `yarn build`, `yarn smoke` |
-| `.github/workflows/build.yml` | push в любую ветку, workflow_dispatch, workflow_call | check → матрица `launcher`: macos-latest × aarch64/x86_64, windows-latest × x86_64-pc-windows-msvc: build → сайдкар (`package.js <t> --sidecar`) → smoke сайдкара (x64 через Rosetta) → `launcher.js <t> --skip-build --skip-sidecar` → артефакты `sigame-launcher-macos-arm64|macos-x64|windows-x64` (14 дней) |
-| `.github/workflows/release.yml` | тег `v*`, workflow_dispatch(tag) | build.yml → GitHub Release только с `SI-Game-<v>-macos-arm64.dmg`, `…-macos-x64.dmg`, `…-windows-x64.exe` |
+| `.github/workflows/build.yml` | push в любую ветку, workflow_dispatch, workflow_call | check → матрица `launcher`: macos-latest × aarch64/x86_64, windows-latest × x86_64-pc-windows-msvc: build → сайдкар (`package.js <t> --sidecar`) → smoke сайдкара (x64 через Rosetta) → `launcher.js <t> --skip-build --skip-sidecar` → артефакты `onebutton-launcher-macos-arm64|macos-x64|windows-x64` (14 дней) |
+| `.github/workflows/release.yml` | тег `v*`, workflow_dispatch(tag) | build.yml → GitHub Release только с `oneButton-<v>-macos-arm64.dmg`, `…-macos-x64.dmg`, `…-windows-x64.exe` |
 
 Сайдкар — `@yao-pkg/pkg@6.22.0` с `--no-bytecode`, Node 24; mac-сайдкар подписывается ad-hoc. Tauri 2.11 собирает `.app`/DMG
 (ad-hoc `signingIdentity "-"`, без hardened runtime, entitlements allow-jit) и NSIS (установка для текущего пользователя).
@@ -23,7 +23,7 @@ Docker-деплой (GHCR + dcm.zawserv.ru) удалён 2026-09-18 по реш�
 ## Ограничения
 
 - Метка `com.apple.quarantine` ставится браузером при скачивании: DMG, собранный локально, её не имеет и ставится без
-  предупреждений; со скачанного — «Открыть всё равно» или `xattr -dr com.apple.quarantine "/Applications/SI Game.app"`.
+  предупреждений; со скачанного — «Открыть всё равно» или `xattr -dr com.apple.quarantine "/Applications/oneButton.app"`.
 - Без Apple Developer ID бинарник не нотаризован: после скачивания Gatekeeper блокирует первый запуск. На macOS 15+
   правый клик → «Открыть» больше не работает: Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»
   (~1 час после попытки) или `xattr -d com.apple.quarantine <файл>`. Ad-hoc подпись без hardened runtime — с `--options runtime`

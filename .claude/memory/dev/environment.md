@@ -1,6 +1,6 @@
 ---
 name: dev-environment
-description: Инструменты и команды SI Game — Node 24, Yarn 1, build/dev/test/lint/smoke/package, env-переменные, каталоги данных
+description: Инструменты и команды oneButton — Node 24, Yarn 1, build/dev/test/lint/smoke/package, env-переменные, каталоги данных
 metadata:
   type: project
 ---
@@ -42,6 +42,6 @@ yarn typecheck | yarn lint | yarn build
 
 ## Первый запуск скачанного приложения
 
-macOS 15+: перетащить «SI Game» из DMG в «Программы», при первом запуске — Системные настройки → Конфиденциальность и
-безопасность → «Всё равно открыть», либо `xattr -dr com.apple.quarantine "/Applications/SI Game.app"`.
+macOS 15+: перетащить «oneButton» из DMG в «Программы», при первом запуске — Системные настройки → Конфиденциальность и
+безопасность → «Всё равно открыть», либо `xattr -dr com.apple.quarantine "/Applications/oneButton.app"`.
 Windows: установщик — SmartScreen «Подробнее → Выполнить в любом случае»; брандмауэр — кнопка в окне (UAC).

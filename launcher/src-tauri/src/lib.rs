@@ -113,7 +113,7 @@ pub fn run() {
             let version = app.package_info().version.to_string();
             let tv_browser = browser::find().map(|browser| browser.name.to_string());
             log::info!(
-                "SI Game {version}: данные {}, журнал {}",
+                "oneButton {version}: данные {}, журнал {}",
                 paths.data.display(),
                 paths.logs.display()
             );
@@ -134,7 +134,7 @@ pub fn run() {
         Ok(app) => app,
         Err(error) => {
             log::error!("Не удалось запустить окно: {error}");
-            eprintln!("SI Game: {error}");
+            eprintln!("oneButton: {error}");
             platform::show_startup_error(&error.to_string());
             std::process::exit(1);
         }

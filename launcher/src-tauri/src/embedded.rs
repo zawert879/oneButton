@@ -4,12 +4,19 @@ use std::path::{Path, PathBuf};
 
 const PAYLOAD: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/embedded/sigame-server.zst"
+    "/embedded/onebutton-server.zst"
 ));
 
-const STAMP_FILE: &str = "sigame-server.stamp";
-const PART_FILE: &str = "sigame-server.part";
-const OLD_FILE: &str = "sigame-server.old";
+const STAMP_FILE: &str = "onebutton-server.stamp";
+const PART_FILE: &str = "onebutton-server.part";
+const OLD_FILE: &str = "onebutton-server.old";
+const PREVIOUS_FILES: [&str; 5] = [
+    "sigame-server",
+    "sigame-server.exe",
+    "sigame-server.stamp",
+    "sigame-server.part",
+    "sigame-server.old",
+];
 
 fn unpacked_path(dir: &Path) -> PathBuf {
     let mut name = std::ffi::OsString::from(crate::server::SIDECAR);
@@ -73,6 +80,9 @@ pub fn ensure_server(dir: &Path, version: &str) -> io::Result<PathBuf> {
     let _ = fs::remove_file(&stamp_path);
     replace(&temp, &target, dir)?;
     fs::write(&stamp_path, stamp)?;
+    for name in PREVIOUS_FILES {
+        let _ = fs::remove_file(dir.join(name));
+    }
     log::info!("Сервер распакован: {}", super::paths::display(&target));
     Ok(target)
 }
