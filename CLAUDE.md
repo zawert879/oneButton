@@ -48,7 +48,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Каталог | Стек | Назначение |
 |---|---|---|
 | `si-game-service/` | Koa 2, socket.io 4, zod, TS (commonjs), Jest | Игровой сервер; состояние игр в памяти, игроки — в `players.json` |
-| `si-game-admin-2/` | Next.js 14.2 pages router, `output: 'export'`, antd 5, Tailwind 3, zustand | Весь UI: экран игроков `/player/<id>`, пульт ведущего `/admin/<id>` и сборник мини-игр «Одна кнопка» `/party` |
+| `si-game-admin-2/` | Next.js 14.2 pages router, `output: 'export'`, antd 5, Tailwind 3, zustand | Весь UI: экран игроков `/player/<id>`, пульт ведущего `/admin/<id>` (там же мини-игры «Одна кнопка») |
 | `common/` | TS | `data.ts` — рантайм-enum'ы протокола, `types.ts` — типы запросов/ответов/пушей |
 | `launcher/` | Tauri 2 (Rust, `src-tauri/`), статический HTML/CSS/JS (`src/`) | Окно запуска: сайдкар-сервер, QR и адрес для ТВ, пульт, экран игроков в Chrome/Edge, брандмауэр Windows |
 
@@ -116,15 +116,22 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   перед пушем экрана — никаких двух подписчиков на одно событие и `process.nextTick`. Экраны:
   Screensaver → ThemeList → RoundName → ThemeListInRound → Table → [QuestionPreparation] → Question → Table → Results.
   Снимок для reload и payload пушей строит `Game.getScreenData()`. `Question.isAvailable === true` — вопрос ещё не сыгран.
-- **Игроки.** Один `Roster` (`entity/Roster.ts`) на сервер, общий для всех `Game` и страницы `/party`: «Выход» и новый пак
+- **Игроки.** Один `Roster` (`entity/Roster.ts`) на сервер, общий для всех `Game`: «Выход» и новый пак
   их не трогают. `utils/playersFile.ts` пишет каждое изменение в `PLAYERS_FILE` (по умолчанию `players.json` рядом с
   `PACKAGES_DIR`, запись через `.part` + rename) и читает при старте; нечитаемый файл откладывается в `players.json.broken`.
   `resetPlayers` удаляет всех, `resetScores` обнуляет очки и счётчики «Своей игры»; очки «Одной кнопки» — отдельное поле
-  `partyScore` (`setPartyScores`).
-- **«Одна кнопка».** `src/party/` — обычный JS без React: `index.js` (`createParty(root, options)` — лобби, ход игры, кадр),
-  `core/` (рисование, звук, ввод, заготовки), `games/<id>.js` — по файлу на игру, порядок в `games/index.js`; типы снаружи —
-  `index.d.ts`. `components/screens/PartyScreen.tsx` связывает её с `client`. 12 мест = клавиши A–L (коробка с кнопками),
-  игрок с другой клавишей занимает свободное место (`slots.js`). Боты только на странице. Стили — `styles/party.css`, всё под `.party`.
+  `partyScore`.
+- **«Одна кнопка».** Экран `Screen.Party`; состояние целиком на сервере в `entity/Party.ts` (создаёт `Game.openParty`), пуш —
+  `onUpdateParty` со всем состоянием. Этапы: `lobby → intro → play → result → bet → intro … → final`; `step` растёт при каждом
+  переходе. Ведущий правит очередь игр (`setPartyGames` — только ещё не сыгранные) и идёт дальше обычным `next`; intro и result
+  проходят и сами, когда кнопку нажали все. Ставки: между играми, 20 с, от трёх игроков, на себя нельзя, +1 балл за победителя.
+  Места за столом (12, клавиши A–L) раздаёт `utils/partySeats.ts`, на время игры они заморожены. Боты — тоже на сервере.
+  Саму игру считает страница ТВ и присылает места через `finishPartyGame`; принимает сервер только от экрана, занявшего сцену
+  (`claimPartyStage`, id живёт до перезагрузки страницы), остальные показывают заглушку. Оба запроса публичные: у ТВ нет токена.
+- **Код «Одной кнопки».** `src/party/` — обычный JS без React: `index.js` (`createParty(root, options).setState(...)`), `views.js`
+  (разметка экранов), `catalog.js` (список игр для пульта), `core/`, `games/<id>.js`. React-часть — `components/party/`:
+  `PartyStage` (ТВ), `PartyHost` (пульт). Каталог трогает `window` при загрузке, поэтому пульт подключает его через `dynamic`
+  без SSR. Стили ТВ — `styles/party.css`, всё под `.party`.
 - **Фронтенд-состояние.** Один zustand-store `store/game.ts` на экран; `hooks/useGameConnection.ts` делает
   `selectGame` + `getGame`, применяет пуши строго по порядку и перезагружает снимок после реконнекта.
   Дельты `onUpdatePlayers` сливает только `store/players.ts`.

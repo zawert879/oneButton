@@ -3,7 +3,7 @@ import { DEFAULT_REQUEST_TIMEOUT, Socket } from './Socket'
 import { ClientErrorCode, RequestError } from './errors'
 import type {
   Dao,
-  RequestSetPartyScores,
+  RequestFinishPartyGame,
   RequestUpdateMediaPlayer,
   ResponseGetGame,
   ResponseGetGames,
@@ -17,11 +17,14 @@ const SELECT_PACK_TIMEOUT = 180_000
 const KEY_PRESS_TIMEOUT = 5_000
 const SERVER_DISCONNECT_RETRY_MS = 2_000
 
+const newStageId = (): string => Array.from({ length: 2 }, () => Math.random().toString(36).slice(2)).join('')
+
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected'
 
 type Listener = () => void
 
 export class Client {
+  public readonly stageId = newStageId()
   private status: ConnectionStatus
   private hasConnected: boolean
   private selectedGameId: string | null = null
@@ -241,16 +244,44 @@ export class Client {
     await this.request<ResponseVoid>({ type: Event.SetLosePlayer, payload: { playerId, value } })
   }
 
-  async setPartyScores(scores: RequestSetPartyScores['scores']): Promise<void> {
-    await this.request<ResponseVoid>({ type: Event.SetPartyScores, payload: { scores } })
-  }
-
   async resetScores(): Promise<void> {
     await this.request<ResponseVoid>({ type: Event.ResetScores, payload: {} })
   }
 
   async resetPlayers(): Promise<void> {
     await this.request<ResponseVoid>({ type: Event.ResetPlayers, payload: {} })
+  }
+
+  async openParty(games: string[]): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.OpenParty, payload: { games } })
+  }
+
+  async closeParty(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.CloseParty, payload: {} })
+  }
+
+  async setPartyGames(games: string[]): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SetPartyGames, payload: { games } })
+  }
+
+  async setPartyBots(count: number): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SetPartyBots, payload: { count } })
+  }
+
+  async skipPartyGame(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SkipPartyGame, payload: {} })
+  }
+
+  async restartPartyGame(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.RestartPartyGame, payload: {} })
+  }
+
+  async finishPartyGame(result: Omit<RequestFinishPartyGame, 'stageId'>): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.FinishPartyGame, payload: { ...result, stageId: this.stageId } })
+  }
+
+  async claimPartyStage(force: boolean): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.ClaimPartyStage, payload: { stageId: this.stageId, force } })
   }
 
   async setScoreValue(value: number): Promise<void> {

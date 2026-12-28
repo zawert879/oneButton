@@ -1,18 +1,15 @@
-import type { Player } from '@/types'
+import type { PartyState, RequestFinishPartyGame } from '@/types'
 
-export type PartyPlayer = Pick<Player, 'id' | 'name' | 'keyboardKey' | 'partyScore'>
+export type PartyStageOwner = 'mine' | 'free' | 'other'
 
 export type PartyOptions = {
-  onAdd: (player: { name: string, keyboardKey: string }) => void
-  onRename: (playerId: string, name: string) => void
-  onRemove: (playerId: string) => void
-  onReset: () => void
-  onScores: (scores: Array<{ playerId: string, value: number }>) => void
-  onExit: () => void
+  onPress: (code: string) => void
+  onFinish: (result: Omit<RequestFinishPartyGame, 'stageId'>) => void
+  onClaim: () => void
 }
 
 export type Party = {
-  setPlayers: (players: readonly PartyPlayer[]) => void
+  setState: (state: PartyState, owner: PartyStageOwner, betEndsAt: number | null) => void
   destroy: () => void
 }
 

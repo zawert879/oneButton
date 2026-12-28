@@ -4,6 +4,7 @@ import type {
   EventUpdateMediaPlayer,
   EventUpdatePlayers,
   GameProgress,
+  PartyState,
   PayloadQuestionPage,
   PayloadStartQuestion,
   PayloadStartResults,
@@ -55,6 +56,8 @@ type GameData = {
   animatedQuestionId: string | null
   questionRun: number
   media: MediaState | null
+  party: PartyState | null
+  betEndsAt: number | null
 }
 
 type GameActions = {
@@ -77,6 +80,7 @@ type GameActions = {
   restartQuestionMedia: () => void
   updateMeta: (game: Pick<ResponseGetGame, 'gameId' | 'gameName' | 'packageName' | 'progress'>) => void
   setMedia: (media: EventUpdateMediaPlayer) => void
+  updateParty: (party: PartyState | null) => void
 }
 
 export type GameState = GameData & GameActions
@@ -104,6 +108,13 @@ const initialData = (gameId: string | null): GameData => ({
   animatedQuestionId: null,
   questionRun: 0,
   media: null,
+  party: null,
+  betEndsAt: null,
+})
+
+const partyData = (party: PartyState | null): Pick<GameData, 'party' | 'betEndsAt'> => ({
+  party,
+  betEndsAt: party?.msLeft == null ? null : Date.now() + party.msLeft,
 })
 
 const questionPageOf = (question: PayloadStartQuestion): PayloadQuestionPage => ({
@@ -159,6 +170,7 @@ export const useGameStore = create<GameState>()((set) => ({
       progress: game.progress,
       answeredBy: null,
       media: { ...game.media, receivedAt: Date.now() },
+      ...partyData(screenData.screen === Screen.Party ? screenData.payload : null),
     }
     let currentSelector = state.currentSelector
     switch (screenData.screen) {
@@ -267,6 +279,11 @@ export const useGameStore = create<GameState>()((set) => ({
   )),
 
   setMedia: (media) => set({ media: { time: media.time, isPlaying: media.isPlaying, receivedAt: Date.now() } }),
+
+  updateParty: (party) => set((state) => ({
+    ...partyData(party),
+    screen: party ? Screen.Party : state.screen === Screen.Party ? Screen.Initial : state.screen,
+  })),
 }))
 
 export const isFreshMedia = (media: MediaState | null): boolean => !media || (media.time === 0 && media.isPlaying)

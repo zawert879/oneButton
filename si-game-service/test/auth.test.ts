@@ -7,7 +7,16 @@ import { deletePack, listPacks, startServer, TestClient, type TestServer, upload
 
 const TOKEN = 'secret-token'
 
-const publicEvents: string[] = [Event.GetGames, Event.GetGame, Event.SelectGame, Event.GetPlayers, Event.GetSettings, Event.KeyPress]
+const publicEvents: string[] = [
+  Event.GetGames,
+  Event.GetGame,
+  Event.SelectGame,
+  Event.GetPlayers,
+  Event.GetSettings,
+  Event.KeyPress,
+  Event.FinishPartyGame,
+  Event.ClaimPartyStage,
+]
 const adminEvents = Object.values(Event).filter(event => !/^on[A-Z]/.test(event) && !publicEvents.includes(event))
 
 describe('ADMIN_TOKEN', () => {

@@ -58,7 +58,7 @@ describe('Roster', () => {
     const petya = game.addPlayer({ name: 'Петя' })
     vasya.win(100)
     petya.lose(100)
-    game.setPartyScores([{ playerId: vasya.id, value: 17 }, { playerId: 'nope', value: 5 }])
+    vasya.setPartyScore(17)
 
     game.resetScores()
     expect(game.playersWithQueue.map(({ name, score, win, lose, partyScore }) => [name, score, win, lose, partyScore]))
@@ -169,7 +169,7 @@ describe('players over the socket', () => {
     await client.request(Event.UpdatePlayer, { playerId: second.id, name: 'Петя', keyboardKey: 'KeyB' })
     await client.request(Event.SelectPack, { file: 'test4.siq' })
     await client.request(Event.SetScorePlayer, { playerId: vasya.id, value: 700 })
-    await client.request(Event.SetPartyScores, { scores: [{ playerId: second.id, value: 10 }] })
+    server.app.appState.games[0].getPlayer(second.id)?.setPartyScore(10)
     const before = await players()
     expect(before.map(({ name, score, partyScore }) => [name, score, partyScore])).toEqual([['Вася', 700, 0], ['Петя', 0, 10]])
 
@@ -204,8 +204,6 @@ describe('players over the socket', () => {
     for (const [event, payload] of [
       [Event.AddPlayer, { name: 5 }],
       [Event.AddPlayer, { keyboardKey: 'x'.repeat(65) }],
-      [Event.SetPartyScores, {}],
-      [Event.SetPartyScores, { scores: [{ playerId: 'x', value: 'много' }] }],
     ] as Array<[Event, unknown]>) {
       // eslint-disable-next-line no-await-in-loop
       expect((await client.ackError(event, payload)).error).toBe(AckErrorCode.InvalidPayload)

@@ -3,8 +3,7 @@
   font-weight: 400;
   font-display: swap;
   src: url('/fonts/party/DelaGothicOne-cyrillic.woff2') format('woff2');
-  unicode-range:
-    U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 @font-face {
@@ -22,8 +21,7 @@
   font-weight: 500 900;
   font-display: swap;
   src: url('/fonts/party/Rubik-cyrillic.woff2') format('woff2');
-  unicode-range:
-    U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 @font-face {
@@ -91,35 +89,13 @@
   background: var(--paper);
 }
 
-.party button:focus-visible,
-.party input:focus-visible {
+.party button:focus-visible {
   outline: 4px solid #2563eb;
   outline-offset: 2px;
 }
 
-.party button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .party [hidden] {
   display: none !important;
-}
-
-.party .go {
-  background: var(--red);
-  color: #fff;
-  font:
-    400 22px/1.1 'Dela Gothic One',
-    Rubik,
-    sans-serif;
-  padding: 16px 26px;
-  box-shadow: 0 6px 0 #9c170e;
-}
-
-.party .go:active:not(:disabled) {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 #9c170e;
 }
 
 .party header {
@@ -191,30 +167,6 @@
   aspect-ratio: 1;
 }
 
-.party .pl input {
-  width: 100%;
-  font:
-    700 16px/1.2 Rubik,
-    system-ui,
-    sans-serif;
-  text-align: center;
-  color: #fff;
-  background: #fff2;
-  border: 0;
-  border-radius: 8px;
-  padding: 6px 2px;
-  min-height: 34px;
-  text-overflow: ellipsis;
-}
-
-.party .pl input::placeholder {
-  color: #fffb;
-}
-
-.party .pl.off input {
-  opacity: 0.5;
-}
-
 .party .pl kbd {
   position: absolute;
   left: 0;
@@ -235,56 +187,52 @@
   color: var(--ink);
 }
 
-.party .pl .x {
-  position: absolute;
-  right: -2px;
-  top: -2px;
-  min-height: 32px;
-  width: 32px;
-  padding: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--ink);
-  font-size: 20px;
-  line-height: 1;
+.party .pl .nm {
+  display: block;
+  min-height: 1.4em;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.party .pl.off .x,
 .party .pl .sc {
   display: none;
 }
 
-.party .row {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 26px;
-  align-items: center;
+.party #party-need {
+  margin: 26px 0 0;
+  font-size: clamp(18px, 1.8vw, 24px);
+  font-weight: 700;
 }
 
-.party .row.top {
-  margin: 0 0 16px;
+.party #party-count {
+  font-size: clamp(24px, 2.8vw, 38px);
+  margin-bottom: 14px;
 }
 
-.party .row .sure {
-  background: var(--red);
-  color: #fff;
+.party ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .party #party-games {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.party #party-games button {
-  padding: 0;
-  text-align: left;
+.party #party-games li {
   border-radius: 18px;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
   background: var(--paper);
+}
+
+.party #party-games li.more {
+  display: grid;
+  place-items: center;
 }
 
 .party #party-games canvas {
@@ -299,33 +247,13 @@
     Rubik,
     sans-serif;
   padding: 8px 10px 10px;
+  display: block;
 }
 
-.party #party-games button:hover:not(:disabled) {
-  transform: translateY(-3px);
-}
-
-.party #party-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-}
-
-.party #party-tabs button {
-  padding: 8px 14px;
-  font-size: 16px;
-}
-
-.party #party-tabs i {
+.party #party-games i {
   font-style: normal;
-  opacity: 0.6;
-  font-weight: 500;
-}
-
-.party #party-tabs [aria-pressed='true'] {
-  background: var(--ink);
-  color: #fff;
+  color: var(--red);
+  margin-right: 0.4em;
 }
 
 .party #party-stage {
@@ -381,10 +309,6 @@
   margin: 0;
 }
 
-.party .card.in .row {
-  justify-content: flex-start;
-}
-
 .party .card.in p {
   margin: 10px 0;
 }
@@ -400,32 +324,89 @@
   font-size: 17px;
 }
 
-.party .card .row {
-  justify-content: center;
-  margin-top: 16px;
+.party .eyebrow {
+  font-size: clamp(16px, 1.6vw, 20px);
+  font-weight: 700;
+  margin: 0;
 }
 
-.party .res {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
+.party .sum {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-  gap: 4px 24px;
-  text-align: left;
-}
-
-.party .res li {
-  display: grid;
-  grid-template-columns: 32px 44px minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 8px clamp(16px, 2.4vw, 36px);
   align-items: center;
-  font-size: 18px;
-  border-bottom: 2px solid #1d1a2618;
-  padding: 2px 0;
+  width: min(1240px, 100%);
 }
 
-.party .res li > b:first-child {
+.party .sum > section:first-child {
+  text-align: center;
+}
+
+.party .heroes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.party .heroes canvas {
+  width: calc(96% / var(--heroes));
+  max-width: 230px;
+  aspect-ratio: 1;
+  animation: party-hero 0.5s ease-out;
+}
+
+.party .who {
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 900;
+  line-height: 1.15;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.party .lucky {
+  margin: 14px 0 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.party .lucky.none {
+  background: #1d1a2618;
+  color: inherit;
+}
+
+.party .sum .card {
+  padding: clamp(12px, 1.6vw, 22px) clamp(14px, 2vw, 28px);
+}
+
+.party .sum .card h2 {
+  font-size: clamp(22px, 2.2vw, 30px);
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.party .sum li {
+  display: grid;
+  grid-template-columns: 34px 40px minmax(0, 1fr) auto 52px 58px;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border-bottom: 2px solid #1d1a2618;
+  padding: 1px 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.party .sum li:last-child {
+  border: 0;
+}
+
+.party .sum li b,
+.party .sum li strong {
   font:
     400 22px 'Dela Gothic One',
     Rubik,
@@ -433,26 +414,199 @@
   text-align: right;
 }
 
-.party .res canvas {
-  width: 44px;
-  height: 44px;
+.party .sum li canvas {
+  width: 40px;
+  height: 40px;
 }
 
-.party .res small {
+.party .sum li small {
   display: block;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.party .res em {
+.party .sum li i {
+  font-style: normal;
+  font-size: 15px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--sun);
+  white-space: nowrap;
+  grid-column: 4;
+}
+
+.party .sum li em {
+  font-style: normal;
+  font-weight: 900;
+  color: #14763a;
+  text-align: right;
+  grid-column: 5;
+}
+
+.party .sum li strong {
+  grid-column: 6;
+}
+
+.party .sum .tight li {
+  grid-template-columns: 34px 30px minmax(0, 1fr) auto 52px 58px;
+  font-size: 17px;
+  padding: 0;
+}
+
+.party .sum .tight li canvas {
+  width: 30px;
+  height: 30px;
+}
+
+.party .sum .tight li div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.party .sum .tight li small {
+  flex: 1;
+}
+
+.party .sum > .hint {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+
+.party .bets {
+  width: min(1240px, 100%);
+}
+
+.party .bets .next {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+}
+
+.party .bets .pic {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 16px;
+  display: block;
+}
+
+.party .bets .next p {
+  margin: 0;
+  font-size: clamp(17px, 1.7vw, 22px);
+}
+
+.party .clock {
+  width: 116px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--red) var(--left, 360deg), #1d1a2626 0);
+}
+
+.party .clock b {
+  width: 88px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
   font:
-    900 20px Rubik,
+    400 42px/1 'Dela Gothic One',
+    Rubik,
     sans-serif;
 }
 
-.party .home {
-  place-self: end;
-  padding: 10px;
+.party .clock.last b {
+  background: var(--red);
+  color: #fff;
+}
+
+.party .bets .ask {
+  margin: 8px 0;
+  font-size: clamp(18px, 2vw, 25px);
+  text-align: center;
+}
+
+.party .bets ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.party .bets ol[data-count='3'],
+.party .bets ol[data-count='5'],
+.party .bets ol[data-count='6'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.party .bets li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 20px minmax(0, 3fr);
+  gap: 4px;
+  align-items: center;
+  background: var(--paper);
+  border-radius: 18px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.party .bets li canvas {
+  display: block;
+  margin: auto;
+  width: min(100%, 52px);
+  aspect-ratio: 1;
+}
+
+.party .bets li .target canvas {
+  width: min(100%, 78px);
+}
+
+.party .bets li span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.party .bets li .target span {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.party .bets li i {
+  width: 0;
+  height: 0;
+  margin: auto;
+  border: 9px solid transparent;
+  border-left: 14px solid var(--red);
+  border-right: 0;
+}
+
+@keyframes party-hero {
+  from {
+    transform: scale(0.4) rotate(-12deg);
+  }
+  70% {
+    transform: scale(1.1) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party .heroes canvas {
+    animation: none;
+  }
 }
 
 .party #party-bar {
@@ -475,9 +629,8 @@
 }
 
 .party.play .pl.off,
-.party.play .pl input,
-.party.play .pl kbd,
-.party.play .pl .x {
+.party.play .pl .nm,
+.party.play .pl kbd {
   display: none;
 }
 
@@ -501,14 +654,6 @@
 }
 
 .party.live header {
-  position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 2;
-  padding: 8px 12px;
-}
-
-.party.live header > :not(#party-quit) {
   display: none;
 }
 
@@ -544,8 +689,15 @@
 }
 
 @media (max-width: 700px) {
-  .party .card.in {
+  .party .card.in,
+  .party .sum {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .party .bets .next {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .party .bets .pic {
+    display: none;
   }
 }
 
@@ -555,6 +707,9 @@
   }
   .party #party-games {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .party .bets ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .party.play .pl .sc {
     font-size: 13px;

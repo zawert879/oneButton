@@ -15,7 +15,7 @@ import { ConnectionBanner } from "@/components/ConnectionBanner"
 import { GameStatusView } from "./GameStatusView"
 import { FirstGameRedirect } from "./FirstGameRedirect"
 import { FullscreenButton, FullscreenCornerButton } from "@/components/FullscreenButton"
-import { PartyButton } from "@/components/PartyButton"
+import { PartyStage } from "@/components/party/PartyStage"
 import { SoundUnlock } from "@/components/SoundUnlock"
 import { SoundType, useSound } from "@/hooks/useSound"
 import { useGameConnection } from "@/hooks/useGameConnection"
@@ -66,7 +66,6 @@ const InitialScreen: FC<{ adminPath: string }> = ({ adminPath }) => {
           GO
         </Button>
         <FullscreenButton />
-        <PartyButton />
       </div>
     </div>
   )
@@ -119,6 +118,15 @@ export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }>
       <>
         <ConnectionBanner />
         <GameStatusView route="player" status={loadedGameId === gameId ? status : 'loading'} error={error} className="h-screen" />
+      </>
+    )
+  }
+
+  if (screen === Data.Screen.Party) {
+    return (
+      <>
+        <ConnectionBanner />
+        <PartyStage />
       </>
     )
   }

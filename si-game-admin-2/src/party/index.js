@@ -1,64 +1,24 @@
 import { keyLabel } from '@/utils/keys'
+import { drawPreview, gameById } from './catalog'
 import { face, fit, rr, txt } from './core/draw'
 import { bindInput, press, release, setNow } from './core/input'
-import { clamp, esc, rank, rnd } from './core/math'
+import { clamp, rank, rnd } from './core/math'
 import { P, clearPlayer } from './core/players'
 import { allowSound, getMute, setMute, snd, tune } from './core/sound'
-import { COL, GRN, H, INK, NAMES, PAPER, RED, TAU, W, calm } from './core/theme'
+import { COL, GRN, H, INK, PAPER, RED, TAU, W, calm } from './core/theme'
 import { loadFonts } from './fonts'
-import { GAMES } from './games'
 import { MARKUP, cellMarkup } from './markup'
-import { assignSlots, slotCodes } from './slots'
+import { betView, gameName, gamesList, gamesTitle, introView, mirrorView, resultView } from './views'
 
 const TITLE = 'Одна кнопка'
-const CUP_LENGTH = 7
-const POINTS = [10, 7, 5, 4, 3, 2]
 const LABEL_LENGTH = 14
-const RENAME_DELAY_MS = 450
-const CONFIRM_MS = 3000
-const CATEGORIES = [
-  ['', 'Все'],
-  ['live', 'Выжить'],
-  ['war', 'Битвы'],
-  ['race', 'Гонки'],
-  ['aim', 'Меткость'],
-  ['mind', 'Внимание'],
-  ['sly', 'Хитрость'],
-  ['team', 'Команды'],
-]
+const NOTE_LENGTH = 200
+const BET_SECONDS = 20
+const LAST_SECONDS = 5
+const FINISH_PAUSE = 1.5
 const MODIFIER_CODE = /^(Alt|Control|Meta|Shift)/
 
-const gameById = id => GAMES.find(game => game.id === id)
-
 const shorten = name => (name.length > LABEL_LENGTH ? `${name.slice(0, LABEL_LENGTH - 1)}…` : name)
-
-const setName = (p, full) => {
-  p.full = full
-  p.name = shorten(full.trim() || NAMES[p.i])
-}
-
-const drawPreview = (canvas, game) => {
-  const c = fit(canvas, 320, 180)
-  c.fillStyle = game.bg
-  c.fillRect(0, 0, 320, 180)
-  game.pic(c)
-}
-
-const createDealer = () => {
-  let bag = []
-  return () => {
-    const dealt = []
-    while (dealt.length < CUP_LENGTH) {
-      if (bag.length === 0) {
-        bag = GAMES.map(game => game.id)
-          .filter(id => !dealt.includes(id))
-          .sort(() => Math.random() - 0.5)
-      }
-      dealt.push(bag.pop())
-    }
-    return dealt
-  }
-}
 
 export const createParty = (root, options) => {
   root.innerHTML = MARKUP
@@ -66,87 +26,31 @@ export const createParty = (root, options) => {
 
   const $ = name => root.querySelector(`#party-${name}`)
   const listeners = new AbortController()
-  const timers = new Set()
   const canvas = $('canvas')
   const over = $('over')
-  const deal = createDealer()
-  const removedIds = new Set()
 
-  let phase = 'lobby'
+  let state = null
+  let owner = 'free'
+  let betEndsAt = 0
+  let scene = ''
   let time = 0
   let lastFrame = 0
   let frameId = 0
   let context = null
-  let roster = null
-  let round = null
   let game = null
-  let isCup = false
-  let queue = []
+  let round = null
+  let report = null
   let playing = new Set()
-  let ready = new Set()
   let confetti = []
   let podium = []
   let countdown = 0
-  let category = ''
 
-  const later = (callback, delay) => {
-    const timer = setTimeout(() => {
-      timers.delete(timer)
-      callback()
-    }, delay)
-    timers.add(timer)
-    return timer
-  }
-  const cancel = timer => {
-    clearTimeout(timer)
-    timers.delete(timer)
-  }
-
-  const active = () => P.filter(p => p.on)
-  const people = () => active().filter(p => !p.bot)
-
-  const saveScores = () => {
-    const scores = P.filter(p => p.id).map(p => ({ playerId: p.id, value: p.score }))
-    if (scores.length > 0) options.onScores(scores)
-  }
-
-  const clearScores = () => {
-    P.forEach(p => {
-      p.score = 0
-    })
-    saveScores()
-  }
-
-  const cells = P.map((p, i) => {
+  const cells = P.map((_, i) => {
     const element = document.createElement('div')
     element.className = 'pl off'
     element.innerHTML = cellMarkup(i)
     $('box').append(element)
     const button = element.querySelector('.btn')
-    const input = element.querySelector('input')
-    let renameTimer = null
-
-    const saveName = () => {
-      if (renameTimer === null) return
-      cancel(renameTimer)
-      renameTimer = null
-      if (p.id) options.onRename(p.id, p.full.trim())
-    }
-
-    input.placeholder = NAMES[i]
-    input.oninput = () => {
-      setName(p, input.value)
-      if (renameTimer !== null) cancel(renameTimer)
-      renameTimer = later(saveName, RENAME_DELAY_MS)
-    }
-    input.onblur = () => {
-      saveName()
-      input.value = p.full.trim()
-    }
-    input.onkeydown = event => {
-      if (event.key === 'Enter') input.blur()
-    }
-
     button.onpointerdown = event => {
       allowSound()
       try {
@@ -156,82 +60,22 @@ export const createParty = (root, options) => {
     }
     button.onpointerup = button.onpointercancel = button.onlostpointercapture = () => release(i)
     button.oncontextmenu = event => event.preventDefault()
-    button.onkeydown = event => {
-      if ((event.key === ' ' || event.key === 'Enter') && phase === 'lobby' && !event.repeat) {
-        event.preventDefault()
-        event.stopPropagation()
-        press(i)
-        later(() => release(i), 120)
-      }
-    }
-    element.querySelector('.x').onclick = () => {
-      const { id } = p
-      clearPlayer(p)
-      if (id) {
-        removedIds.add(id)
-        options.onRemove(id)
-      }
-      renderLobby()
-    }
-
     return {
       element,
-      input,
       canvas: button.firstChild,
       key: element.querySelector('kbd'),
+      name: element.querySelector('.nm'),
       score: element.querySelector('.sc'),
       drawn: '',
-      caption: '',
     }
   })
 
-  const applyRoster = () => {
-    if (!roster) return
-    const present = roster.filter(player => !removedIds.has(player.id))
-    const slots = assignSlots(
-      present,
-      P.map(p => p.id),
-    )
-    const codes = slotCodes(slots)
-    slots.forEach((player, i) => {
-      const p = P[i]
-      if (!player) {
-        if (p.id) clearPlayer(p)
-        return
-      }
-      if (p.id !== player.id) p.saved = null
-      Object.assign(p, { id: player.id, code: codes[i], on: true, bot: false })
-      if (document.activeElement !== cells[i].input) setName(p, player.name)
-      if (player.partyScore !== p.saved) p.score = p.saved = player.partyScore
-    })
-  }
+  const paintFace = (element, p) => face(fit(element, 100, 100), 50, 46, 44, p)
 
-  const renderLobby = () => {
-    const count = active().length
-    const extra = (roster?.length ?? 0) - P.length
-    $('cup').disabled = count < 2
-    $('bot').disabled = count >= P.length
-    $('zero').disabled = P.every(p => p.score === 0)
-    $('reset').disabled = count === 0
-    $('need').textContent =
-      count < 2
-        ? 'Нужны хотя бы двое. Не хватает людей? Добавь бота.'
-        : extra > 0
-          ? `Места хватает на ${P.length} игроков, остальные (${extra}) пропускают`
-          : ''
-    $('games')
-      .querySelectorAll('button')
-      .forEach(button => {
-        button.disabled = count < 2
-      })
-    P.forEach((p, i) => {
-      const cell = cells[i]
-      const isPerson = p.on && !p.bot
-      cell.element.classList.toggle('off', !p.on)
-      cell.element.classList.toggle('bot', p.bot)
-      cell.key.textContent = p.bot ? 'бот' : keyLabel(p.code)
-      cell.input.disabled = !isPerson
-      if (document.activeElement !== cell.input) cell.input.value = isPerson ? p.full : ''
+  const paint = () => {
+    root.querySelectorAll('canvas[data-game]').forEach(element => drawPreview(element, element.dataset.game))
+    root.querySelectorAll('canvas[data-face]').forEach(element => paintFace(element, P[element.dataset.face]))
+    cells.forEach(cell => {
       cell.drawn = ''
     })
   }
@@ -245,112 +89,128 @@ export const createParty = (root, options) => {
     context = canvas.getContext('2d')
   }
 
-  const show = name => {
-    const isLobby = name === 'lobby'
-    phase = name
-    time = 0
-    ready.clear()
-    root.classList.toggle('play', !isLobby)
-    root.classList.remove('live')
-    $('lobby').hidden = !isLobby
-    $('stage').hidden = isLobby
-    $('quit').hidden = isLobby
-    $('back').hidden = !isLobby
-    $(isLobby ? 'slot' : 'bar').append($('box'))
-    over.innerHTML = ''
-    over.hidden = true
-    $('title').textContent = isLobby || !game ? TITLE : game.name
-    if (isLobby) {
-      applyRoster()
-      renderLobby()
-    } else {
-      resize()
-    }
-  }
-
-  const showCard = (html, className = '') => {
-    over.hidden = false
-    over.innerHTML = `<div class="card ${className}">${html}</div>`
-  }
-
-  const showIntro = id => {
-    applyRoster()
-    game = gameById(id)
-    const players = active()
-    show('intro')
-    round = game.make(players)
-    playing = new Set(players)
-    showCard(
-      `<canvas class="pic"></canvas><div><h2>${game.name}</h2><p><b>${game.key}</b></p><p>${game.rule}</p><div class="row"><button type="button" class="go">Начать</button></div><p class="hint">Или нажмите каждый свою кнопку, когда готовы.</p></div>`,
-      'in',
-    )
-    drawPreview(over.querySelector('canvas'), game)
-    const current = game
-    over.querySelector('.go').onclick = () => goNext('intro', current)
-  }
-
-  const startCountdown = () => {
-    over.hidden = true
-    root.classList.add('live')
-    phase = 'count'
-    time = 0
-    countdown = 0
-  }
-
-  const startRound = () => {
-    phase = 'play'
-    time = 0
-    P.forEach(p => {
-      if (p.bot && p.down) release(p.i)
+  const applySeats = () => {
+    state.seats.forEach((seat, i) => {
+      const p = P[i]
+      if (p.id !== (seat?.id ?? null)) clearPlayer(p)
+      if (seat) {
+        Object.assign(p, {
+          id: seat.id,
+          code: seat.code,
+          on: true,
+          bot: seat.isBot,
+          name: shorten(seat.name),
+          score: seat.score,
+        })
+      }
+      const cell = cells[i]
+      cell.element.classList.toggle('off', !p.on)
+      cell.element.classList.toggle('bot', p.bot)
+      cell.key.textContent = p.bot ? 'бот' : keyLabel(p.code)
+      cell.name.textContent = p.name
+      cell.score.textContent = `${p.name}: ${p.score}`
+      cell.drawn = ''
     })
   }
 
-  const showResult = () => {
-    const rows = []
-    let ahead = 0
+  const show = (name, title, html = '') => {
+    const isLobby = name === 'lobby'
+    scene = name
+    time = 0
+    root.classList.toggle('play', !isLobby)
+    root.classList.toggle('live', name === 'count')
+    $('lobby').hidden = !isLobby
+    $('stage').hidden = isLobby
+    $(isLobby ? 'slot' : 'bar').append($('box'))
+    $('title').textContent = title
+    over.innerHTML = html
+    over.hidden = html === ''
+    if (!isLobby) resize()
+    paint()
+  }
+
+  const renderLobby = () => {
+    const count = P.filter(p => p.on).length
+    const { queue, extraPlayers } = state
+    $('count').textContent = gamesTitle(queue.length)
+    $('games').innerHTML = gamesList(queue)
+    $('need').textContent =
+      count < 2
+        ? 'Нужны хотя бы двое'
+        : extraPlayers > 0
+          ? `Места хватает на ${P.length} игроков, остальные (${extraPlayers}) пропускают`
+          : 'Все в сборе? Ведущий запускает игры с пульта.'
+    paint()
+  }
+
+  const fillBets = items => {
+    state.bets.forEach((bet, k) => {
+      const target = P.find(p => p.id === bet.targetId)
+      const element = items[k]?.querySelector('.target')
+      if (!target || !element || element.dataset.id === target.id) return
+      const isChange = Boolean(element.dataset.id)
+      element.dataset.id = target.id
+      element.firstChild.dataset.face = target.i
+      element.lastChild.textContent = target.name
+      paintFace(element.firstChild, target)
+      if (isChange && !calm) {
+        element.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 220)
+      }
+    })
+  }
+
+  const betItems = () => [...over.querySelectorAll('[data-player]')]
+
+  const openBets = () => {
+    show('bet', TITLE, betView(state))
+    countdown = 0
+    fillBets(betItems())
+  }
+
+  const updateBets = () => {
+    const items = betItems()
+    const isSame = items.map(item => item.dataset.player).join() === state.bets.map(bet => bet.playerId).join()
+    if (isSame) fillBets(items)
+    else openBets()
+  }
+
+  const startGame = () => {
+    applySeats()
+    game = gameById(state.current)
+    if (!game) {
+      sendReport({ step: state.step, places: [], notes: {} })
+      return
+    }
+    const players = P.filter(p => p.on)
+    round = game.make(players)
+    playing = new Set(players)
+    countdown = 0
+    show('count', game.name)
+  }
+
+  const sendReport = next => {
+    report = next
+    options.onFinish(report)
+  }
+
+  const finishGame = () => {
     P.forEach(p => {
       if (p.bot) release(p.i)
     })
-    for (const group of round.over) {
-      for (const p of group) {
-        const added = POINTS[ahead] || 1
-        p.score += added
-        rows.push({ p, added, place: ahead + 1, note: round.note(p) })
-      }
-      ahead += group.length
-    }
-    saveScores()
-    show('result')
-
-    const [winners] = round.over
-    const heading = winners.length < 2 ? 'Победа: ' : game.team && round.over.length > 1 ? 'Победили: ' : 'Ничья: '
-    const names = winners
-      .slice(0, 3)
-      .map(p => p.name)
-      .join(', ')
-    const others = winners.length > 3 ? ` и ещё ${winners.length - 3}` : ''
-    const nextLabel = !isCup ? 'Ещё раз' : queue.length > 0 ? `Дальше: ${gameById(queue[0]).name}` : 'Награждение'
-    const items = rows.map(
-      ({ p, added, place, note }) =>
-        `<li><b>${place}</b><canvas data-i="${p.i}"></canvas><div>${esc(p.name)}<small>${note}</small></div><em>+${added}</em></li>`,
-    )
-    showCard(
-      `<h2>${heading}${esc(names)}${others}</h2><ol class="res">${items.join('')}</ol><div class="row"><button type="button" class="go">${nextLabel}</button>${isCup ? '' : '<button type="button" class="other">Другая игра</button>'}</div>`,
-    )
-    over.querySelectorAll('.res canvas').forEach(element => {
-      face(fit(element, 44, 44), 22, 20, 19, P[element.dataset.i])
+    scene = 'done'
+    sendReport({
+      step: state.step,
+      places: round.over.map(group => group.map(p => p.id)),
+      notes: Object.fromEntries([...playing].map(p => [p.id, String(round.note(p) ?? '').slice(0, NOTE_LENGTH)])),
     })
-    const current = game
-    over.querySelector('.go').onclick = () => goNext('result', current)
-    if (!isCup) over.querySelector('.other').onclick = () => show('lobby')
-    tune()
   }
 
   const showFinal = () => {
-    game = null
-    show('final')
-    $('title').textContent = 'Награждение'
-    podium = rank(active(), p => p.score).slice(0, 3)
+    show('final', 'Награждение')
+    podium = rank(
+      P.filter(p => p.on),
+      p => p.score,
+    ).slice(0, 3)
     confetti = calm
       ? []
       : Array.from({ length: 120 }, (_, k) => ({
@@ -361,59 +221,69 @@ export const createParty = (root, options) => {
           color: COL[k % COL.length],
           angle: rnd(0, 6),
         }))
-    over.hidden = false
-    over.innerHTML = '<div class="home"><button type="button" class="go">В начало</button></div>'
-    over.querySelector('.go').onclick = () => show('lobby')
     tune()
   }
 
-  const goNext = (from, fromGame) => {
-    if (from !== phase || fromGame !== game) return
-    if (phase === 'intro') {
-      startCountdown()
-    } else if (phase === 'result') {
-      if (!isCup) showIntro(game.id)
-      else if (queue.length > 0) showIntro(queue.shift())
-      else showFinal()
-    }
+  const phases = {
+    lobby: {
+      open() {
+        show('lobby', TITLE)
+        renderLobby()
+      },
+      update: renderLobby,
+    },
+    intro: {
+      open: () => show('intro', TITLE, introView(state)),
+    },
+    result: {
+      open() {
+        show('result', 'Итоги', resultView(state))
+        tune()
+      },
+    },
+    bet: {
+      open: openBets,
+      update: updateBets,
+    },
+    final: {
+      open: showFinal,
+    },
   }
 
-  const wake = p => {
-    clearPlayer(p)
-    p.on = true
-    setName(p, NAMES[p.i])
-    options.onAdd({ name: p.full, keyboardKey: p.code })
+  const updatePlay = isNew => {
+    if (isNew) {
+      report = null
+      scene = ''
+    }
+    if (owner === 'other') {
+      if (scene !== 'mirror') show('mirror', gameName(state.current), mirrorView())
+    } else if (owner === 'mine' && (scene === '' || scene === 'mirror')) {
+      startGame()
+    } else if (owner === 'mine' && report) {
+      options.onFinish(report)
+    }
   }
 
   bindInput({
     press(i, at) {
       const p = P[i]
       if (p.down) return
-      if (phase === 'lobby') {
-        if (!p.on || p.bot) wake(p)
-        p.down = true
-        snd(300 + i * 45, 0.14, 'triangle', 0.14, 420 + i * 60)
-        renderLobby()
+      p.down = true
+      if (scene === 'play') {
+        if (playing.has(p) && !round.over) round.press(p, at)
         return
       }
-      p.down = true
-      if (phase === 'play' && playing.has(p)) {
-        if (!round.over) round.press(p, at)
-      } else if (p.on && ((phase === 'intro' && time > 0.5) || (phase === 'result' && time > 1.6))) {
-        ready.add(p)
-        snd(420 + i * 30, 0.1)
-        if (people().every(person => ready.has(person))) {
-          const from = phase
-          const current = game
-          later(() => goNext(from, current), 250)
-        }
-      }
+      if (scene === 'count' || scene === 'done' || scene === 'final') return
+      if (owner === 'other') options.onClaim()
+      if (scene === 'lobby') snd(300 + i * 45, 0.14, 'triangle', 0.14, 420 + i * 60)
+      else if (p.on) snd(420 + i * 30, 0.1)
+      options.onPress(p.code)
     },
     release(i) {
       const p = P[i]
       if (!p.down) return
       p.down = false
-      if (phase === 'play' && playing.has(p) && !round.over) round.release?.(p)
+      if (scene === 'play' && playing.has(p) && !round.over) round.release?.(p)
     },
   })
 
@@ -452,19 +322,15 @@ export const createParty = (root, options) => {
   }
 
   const drawCells = () => {
+    const isPlay = scene === 'play' || scene === 'done'
     P.forEach((p, i) => {
       const cell = cells[i]
-      const isDead = phase === 'play' && playing.has(p) && round.dead?.(p)
-      const isReady = ready.has(p)
+      const isDead = isPlay && playing.has(p) && round.dead?.(p)
+      const isReady = p.on && state.ready.includes(p.id)
       const width = cell.canvas.clientWidth
-      const caption = `${p.name}: ${p.score}`
-      if (cell.caption !== caption) {
-        cell.caption = caption
-        cell.score.textContent = caption
-      }
-      const state = [p.on, p.down, isDead, isReady, width].join()
-      if (state === cell.drawn || !width) return
-      cell.drawn = state
+      const look = [p.on, p.down, isDead, isReady, width].join()
+      if (look === cell.drawn || !width) return
+      cell.drawn = look
       const c = fit(cell.canvas, 100, 100)
       face(c, 50, 46, 44, p, { sleep: !p.on, down: p.down, dead: isDead })
       if (!isReady) return
@@ -482,28 +348,27 @@ export const createParty = (root, options) => {
     })
   }
 
-  const renderCategories = () => {
-    $('tabs')
-      .querySelectorAll('button')
-      .forEach((button, k) => button.setAttribute('aria-pressed', String(CATEGORIES[k][0] === category)))
-    $('games')
-      .querySelectorAll('button')
-      .forEach((button, k) => {
-        button.hidden = category !== '' && GAMES[k].cat !== category
-      })
+  const updateClock = () => {
+    const left = clamp((betEndsAt - Date.now()) / 1000, 0, BET_SECONDS)
+    const clock = over.querySelector('.clock')
+    clock.style.setProperty('--left', `${(left / BET_SECONDS) * 360}deg`)
+    const seconds = Math.ceil(left)
+    if (seconds === countdown) return
+    countdown = seconds
+    clock.firstChild.textContent = seconds
+    clock.classList.toggle('last', seconds <= LAST_SECONDS)
+    if (seconds > 0 && seconds <= LAST_SECONDS) snd(440, 0.12, 'square', 0.08)
   }
 
-  const drawPreviews = () => {
-    $('games')
-      .querySelectorAll('button')
-      .forEach((button, k) => drawPreview(button.firstChild, GAMES[k]))
-  }
-
-  const redrawLobby = () => {
-    if (phase === 'lobby') drawPreviews()
-    cells.forEach(cell => {
-      cell.drawn = ''
-    })
+  const updateRound = dt => {
+    if (!round.over) {
+      for (const p of playing) if (p.bot) round.ai(p, dt)
+    }
+    const wasOver = round.over
+    round.update(dt)
+    if (!round.over) return
+    if (!wasOver) time = 0
+    if (time > FINISH_PAUSE && scene === 'play') finishGame()
   }
 
   const update = timestamp => {
@@ -517,23 +382,18 @@ export const createParty = (root, options) => {
         release(p.i)
       }
     }
-    if (phase === 'count' && time >= 3) startRound()
-    if (phase === 'count' && Math.floor(time) + 1 !== countdown) {
-      countdown = Math.floor(time) + 1
-      snd(440, 0.12, 'square', 0.08)
-    }
-    if (phase === 'play') {
-      if (!round.over) {
-        for (const p of playing) if (p.bot) round.ai(p, dt)
-      }
-      const wasOver = round.over
-      round.update(dt)
-      if (round.over) {
-        if (!wasOver) time = 0
-        if (time > 1.5) showResult()
+    if (scene === 'count') {
+      if (time >= 3) {
+        scene = 'play'
+        time = 0
+      } else if (Math.floor(time) + 1 !== countdown) {
+        countdown = Math.floor(time) + 1
+        snd(440, 0.12, 'square', 0.08)
       }
     }
-    if (phase === 'final') {
+    if (scene === 'bet') updateClock()
+    if (scene === 'play' || scene === 'done') updateRound(dt)
+    if (scene === 'final') {
       for (const piece of confetti) {
         piece.y += piece.speed * dt
         piece.angle += dt * 2
@@ -543,17 +403,14 @@ export const createParty = (root, options) => {
   }
 
   const render = () => {
-    if (phase !== 'lobby' && context) {
+    if (scene !== 'lobby' && context) {
       const scale = Math.min(canvas.width / W, canvas.height / H)
       context.setTransform(1, 0, 0, 1, 0, 0)
       context.clearRect(0, 0, canvas.width, canvas.height)
       context.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2)
-      if (phase === 'final') {
-        drawFinal(context)
-      } else if (phase === 'count' || phase === 'play') {
-        round.draw(context)
-      }
-      if (phase === 'count') {
+      if (scene === 'final') drawFinal(context)
+      else if (scene === 'count' || scene === 'play' || scene === 'done') round.draw(context)
+      if (scene === 'count') {
         context.beginPath()
         context.arc(800, 430, 190, 0, TAU)
         context.fillStyle = PAPER
@@ -569,31 +426,11 @@ export const createParty = (root, options) => {
   }
 
   const frame = timestamp => {
-    update(timestamp)
-    render()
+    if (state) {
+      update(timestamp)
+      render()
+    }
     frameId = requestAnimationFrame(frame)
-  }
-
-  const confirmClick = (button, question, action) => {
-    const label = button.textContent
-    let timer = null
-    const restore = () => {
-      if (timer !== null) cancel(timer)
-      timer = null
-      button.textContent = label
-      button.classList.remove('sure')
-    }
-    button.onblur = restore
-    button.onclick = () => {
-      if (timer === null) {
-        button.textContent = question
-        button.classList.add('sure')
-        timer = later(restore, CONFIRM_MS)
-        return
-      }
-      restore()
-      action()
-    }
   }
 
   const renderMute = () => {
@@ -601,54 +438,6 @@ export const createParty = (root, options) => {
     $('mute').setAttribute('aria-pressed', String(getMute()))
   }
 
-  CATEGORIES.forEach(([id, label]) => {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.innerHTML = `${label} <i>${GAMES.filter(item => !id || item.cat === id).length}</i>`
-    button.onclick = () => {
-      category = id
-      renderCategories()
-    }
-    $('tabs').append(button)
-  })
-
-  GAMES.forEach(item => {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.dataset.id = item.id
-    button.innerHTML = `<canvas></canvas><b>${item.name}</b>`
-    button.onclick = () => {
-      isCup = false
-      showIntro(item.id)
-    }
-    $('games').append(button)
-  })
-
-  $('bot').onclick = () => {
-    const p = P.find(item => !item.on)
-    if (p) {
-      p.on = p.bot = true
-      renderLobby()
-    }
-  }
-  confirmClick($('zero'), 'Точно обнулить?', () => {
-    clearScores()
-    renderLobby()
-  })
-  confirmClick($('reset'), 'Точно убрать всех?', () => {
-    roster?.forEach(player => removedIds.add(player.id))
-    P.forEach(clearPlayer)
-    options.onReset()
-    renderLobby()
-  })
-  $('cup').onclick = () => {
-    clearScores()
-    isCup = true
-    queue = deal()
-    showIntro(queue.shift())
-  }
-  $('quit').onclick = () => show('lobby')
-  $('back').onclick = () => options.onExit()
   $('mute').onclick = () => {
     setMute(!getMute())
     renderMute()
@@ -668,23 +457,10 @@ export const createParty = (root, options) => {
     event => {
       allowSound()
       const isShortcut = (event.metaKey || event.ctrlKey || event.altKey) && !MODIFIER_CODE.test(event.code)
-      if (event.target.tagName === 'INPUT' || isShortcut) return
-      const i = P.findIndex(p => p.code === event.code)
-      if (i >= 0) {
-        event.preventDefault()
-        if (!event.repeat) press(i, event.timeStamp)
-        return
-      }
-      if (event.repeat) return
-      if (event.code === 'Escape' && phase !== 'lobby') {
-        show('lobby')
-        return
-      }
-      const isNext = ['Space', 'Enter', 'NumpadEnter'].includes(event.code)
-      if (isNext && (phase === 'intro' || phase === 'result') && time > 0.5) {
-        event.preventDefault()
-        goNext(phase, game)
-      }
+      const i = isShortcut ? -1 : P.findIndex(p => p.code === event.code)
+      if (i < 0) return
+      event.preventDefault()
+      if (!event.repeat) press(i, event.timeStamp)
     },
     { signal },
   )
@@ -707,31 +483,34 @@ export const createParty = (root, options) => {
 
   const observer = new ResizeObserver(() => {
     resize()
-    redrawLobby()
+    paint()
   })
   observer.observe(root)
   observer.observe($('stage'))
 
   renderMute()
-  renderCategories()
-  show('lobby')
-  drawPreviews()
-  loadFonts(redrawLobby)
+  loadFonts(paint)
   frameId = requestAnimationFrame(frame)
 
   return {
-    setPlayers(players) {
-      roster = players
-      if (phase === 'lobby') {
-        applyRoster()
-        renderLobby()
+    setState(nextState, nextOwner, nextBetEndsAt) {
+      const isNew = state?.step !== nextState.step
+      state = nextState
+      owner = nextOwner
+      betEndsAt = nextBetEndsAt ?? 0
+      if (state.phase === 'play') {
+        updatePlay(isNew)
+        return
       }
+      applySeats()
+      const phase = phases[state.phase]
+      if (isNew) phase.open()
+      else phase.update?.()
     },
     destroy() {
       cancelAnimationFrame(frameId)
       listeners.abort()
       observer.disconnect()
-      timers.forEach(clearTimeout)
       bindInput(null)
       root.className = root.className.replace(/\b(play|live)\b/g, '').trim()
       root.innerHTML = ''

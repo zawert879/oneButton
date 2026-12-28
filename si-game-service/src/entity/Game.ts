@@ -20,6 +20,7 @@ import { gameMediaDir, RM_OPTIONS } from '../utils/packages'
 import { parseSIQ } from '../utils/parseSIQ'
 import { MediaPlayer } from './MediaPlayer'
 import { GameError } from './GameError'
+import { Party } from './Party'
 import type { Player, SavedPlayer } from './Player'
 import type { Question } from './Question'
 import { QueuePlayers } from './QueuePlayers'
@@ -42,6 +43,7 @@ export type Events = {
   [GameEvent.UpdateScoreValue]: (value: number) => void;
   [GameEvent.UpdateSettings]: () => void;
   [GameEvent.UpdatePage]: () => void;
+  [GameEvent.UpdateParty]: () => void;
   [GameEvent.Exit]: () => void;
   [GameEvent.UpdateMediaPlayer]: (event: EventUpdateMediaPlayer) => void;
 }
@@ -60,12 +62,14 @@ const screenEvents: Record<Screen, GameEvent | null> = {
   [Screen.QuestionPreparation]: GameEvent.StartQuestionPreparation,
   [Screen.Question]: GameEvent.StartQuestion,
   [Screen.Results]: GameEvent.StartResults,
+  [Screen.Party]: null,
 }
 
 export class Game {
   readonly id: string
   private readonly _eventEmitter = new EventEmitter()
   private _package: SiqPackage | null = null
+  private _party: Party | null = null
   private readonly _score: Score
   private _currentSelector: string | null = null
   private readonly _settings: Settings
@@ -97,6 +101,10 @@ export class Game {
 
   public get package(): SiqPackage | null {
     return this._package
+  }
+
+  public get party(): Party | null {
+    return this._party
   }
 
   public get packageName(): string | null {
@@ -167,6 +175,7 @@ export class Game {
 
     this._isClosed = true
     this._leaveRoster()
+    this._party?.close()
     this._package?.close()
     this._eventEmitter.emit(GameEvent.Exit)
     this._eventEmitter.removeAllListeners()
@@ -226,6 +235,7 @@ export class Game {
         throw new GameError('Игра уже закрыта')
       }
 
+      this.dropParty()
       this._package?.close()
       this._package = siqPackage
       this._isButtonsActive = false
@@ -279,10 +289,42 @@ export class Game {
         break
       }
 
+      case Screen.Party: {
+        this._party?.next()
+        break
+      }
+
       default: {
         break
       }
     }
+  }
+
+  public openParty(games: string[]): void {
+    if (this._screen !== Screen.Initial && this._screen !== Screen.Party) {
+      throw new GameError('Сначала выйдите из текущей игры')
+    }
+
+    this._party ??= new Party(this._roster, () => {
+      this._eventEmitter.emit(GameEvent.UpdateParty)
+    })
+    this._party.open(games)
+    this._screen = Screen.Party
+  }
+
+  public closeParty(): void {
+    if (this._party) {
+      this.setScreen(Screen.Initial)
+      this.dropParty()
+    }
+  }
+
+  public requireParty(): Party {
+    if (!this._party) {
+      throw new GameError('«Одна кнопка» не запущена')
+    }
+
+    return this._party
   }
 
   public nextRound(): void {
@@ -362,6 +404,11 @@ export class Game {
   }
 
   public playerUsedButton(key: string) {
+    if (this._party) {
+      this._party.press(key)
+      return
+    }
+
     const player = this.getPlayerByKey(key)
     if (player && this._isButtonsActive) {
       this._queuePlayers.addPlayer(player)
@@ -396,12 +443,6 @@ export class Game {
   public resetScores() {
     for (const player of this.players) {
       player.resetScore()
-    }
-  }
-
-  public setPartyScores(scores: Array<{ playerId: string; value: number }>) {
-    for (const { playerId, value } of scores) {
-      this.getPlayer(playerId)?.setPartyScore(value)
     }
   }
 
@@ -538,6 +579,10 @@ export class Game {
         return { screen, payload: this.getResultsPayload() }
       }
 
+      case Screen.Party: {
+        return { screen, payload: this.requireParty().state }
+      }
+
       default: {
         return { screen: Screen.Initial, payload: {} }
       }
@@ -629,6 +674,15 @@ export class Game {
       updated: updated.map(player => this.playerData(player)),
       currentSelector: this._currentSelector,
     } satisfies EventUpdatePlayers)
+    this._party?.onPlayersChange()
+  }
+
+  private dropParty() {
+    if (this._party) {
+      this._party.close()
+      this._party = null
+      this._eventEmitter.emit(GameEvent.UpdateParty)
+    }
   }
 
   private setScreen(screen: Screen) {

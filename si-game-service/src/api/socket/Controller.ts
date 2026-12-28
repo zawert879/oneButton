@@ -70,6 +70,7 @@ const screenDao = (screenData: ScreenData): Dao | null => {
 
 export class Controller {
   private _selectedGame: Game | null = null
+  private _stageId: string | null = null
   private readonly _gameListeners: GameListeners
 
   constructor(
@@ -92,6 +93,9 @@ export class Controller {
       },
       [GameEvent.UpdatePage]: () => {
         this.pushPage()
+      },
+      [GameEvent.UpdateParty]: () => {
+        this.pushParty()
       },
       [GameEvent.UpdateMediaPlayer]: data => {
         this.send({ type: Event.OnUpdateMediaPlayer, payload: data })
@@ -217,9 +221,6 @@ export class Controller {
       [Event.SetLosePlayer, this.gameRequest(Schema.requestSetLosePlayer, ({ playerId, value }, game) => {
         game.getPlayer(playerId)?.setLose(value)
       })],
-      [Event.SetPartyScores, this.gameRequest(Schema.requestSetPartyScores, ({ scores }, game) => {
-        game.setPartyScores(scores)
-      })],
       [Event.ResetScores, this.gameRequest(Schema.requestVoid, (_, game) => {
         game.resetScores()
       })],
@@ -228,6 +229,32 @@ export class Controller {
       })],
       [Event.KeyPress, this.gameRequest(Schema.requestKeyPress, ({ code }, game) => {
         game.playerUsedButton(code)
+      }, isPublic)],
+
+      [Event.OpenParty, this.gameRequest(Schema.requestPartyGames, ({ games }, game) => {
+        game.openParty(games)
+      })],
+      [Event.CloseParty, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.closeParty()
+      })],
+      [Event.SetPartyGames, this.gameRequest(Schema.requestPartyGames, ({ games }, game) => {
+        game.requireParty().setGames(games)
+      })],
+      [Event.SetPartyBots, this.gameRequest(Schema.requestSetPartyBots, ({ count }, game) => {
+        game.requireParty().setBots(count)
+      })],
+      [Event.SkipPartyGame, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.requireParty().skipGame()
+      })],
+      [Event.RestartPartyGame, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.requireParty().restartGame()
+      })],
+      [Event.FinishPartyGame, this.gameRequest(Schema.requestFinishPartyGame, (result, game) => {
+        game.party?.finishGame(result)
+      }, isPublic)],
+      [Event.ClaimPartyStage, this.gameRequest(Schema.requestClaimPartyStage, ({ stageId, force }, game) => {
+        this._stageId = stageId
+        game.party?.claimStage(stageId, force ?? false)
       }, isPublic)],
 
       [Event.GetSettings, this.gameRequest(Schema.requestVoid, (_, game) => game.getSettings(), isPublic)],
@@ -345,6 +372,11 @@ export class Controller {
     }
 
     this._selectedGame?.unsubscribe(this._gameListeners)
+    if (this._stageId) {
+      this._selectedGame?.party?.leaveStage(this._stageId)
+      this._stageId = null
+    }
+
     this._selectedGame = game
     game?.subscribe(this._gameListeners)
   }
@@ -390,6 +422,15 @@ export class Controller {
     }
 
     this.send({ type: Event.OnUpdateSettings, payload: game.getSettings() })
+  }
+
+  private pushParty() {
+    const game = this._selectedGame
+    if (!game) {
+      return
+    }
+
+    this.send({ type: Event.OnUpdateParty, payload: { party: game.party?.state ?? null } })
   }
 
   private pushPage() {

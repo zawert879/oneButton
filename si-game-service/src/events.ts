@@ -12,6 +12,7 @@ export enum GameEvent {
   QueuePlayersUpdated = 'QueuePlayersUpdated',
   UpdateScoreValue = 'UpdateScoreValue',
   UpdateSettings = 'UpdateSettings',
+  UpdateParty = 'UpdateParty',
   Exit = 'Exit',
   UpdateMediaPlayer = 'OnUpdateMediaPlayer',
 }

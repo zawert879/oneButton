@@ -1,4 +1,5 @@
 import React, { FC } from "react"
+import dynamic from "next/dynamic"
 import * as Data from "@/data"
 import { GameInit } from "@/components/initial/GameInit"
 import { Menu } from "@/components/menu/Menu"
@@ -18,6 +19,8 @@ import { FirstGameRedirect } from "./FirstGameRedirect"
 import { useGameConnection } from "@/hooks/useGameConnection"
 import { useGameStore } from "@/store/game"
 import { screenTitle } from "@/utils/screens"
+
+const PartyHost = dynamic(() => import("@/components/party/PartyHost").then(module => module.PartyHost), { ssr: false })
 
 const STAGE_HEIGHT: Partial<Record<Data.Screen, string>> = {
   [Data.Screen.Screensaver]: "h-28 sm:h-40",
@@ -39,6 +42,7 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
   const question = useGameStore(state => state.question)
   const questionPage = useGameStore(state => state.questionPage)
   const isLastRound = useGameStore(state => state.isLastRound)
+  const party = useGameStore(state => state.party)
 
   if (resolved && !gameId) {
     return <FirstGameRedirect route="admin" />
@@ -60,6 +64,15 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
         <div className="min-h-dvh bg-blue-700 px-2 py-3 font-sans sm:px-6 sm:py-8">
           <GameInit game={meta} />
         </div>
+      </>
+    )
+  }
+
+  if (screen === Data.Screen.Party && party) {
+    return (
+      <>
+        <ConnectionBanner />
+        <PartyHost party={party} />
       </>
     )
   }

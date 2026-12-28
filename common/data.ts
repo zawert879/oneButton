@@ -14,6 +14,16 @@ export enum Screen {
   QuestionPreparation = 'QuestionPreparation',
   Screensaver = 'Screensaver',
   Results = 'Results',
+  Party = 'Party',
+}
+
+export enum PartyPhase {
+  Lobby = 'lobby',
+  Intro = 'intro',
+  Play = 'play',
+  Result = 'result',
+  Bet = 'bet',
+  Final = 'final',
 }
 
 export enum Event {
@@ -44,6 +54,7 @@ export enum Event {
   OnUpdateScoreValue = 'onUpdateScoreValue',
   OnUpdateSettings = 'onUpdateSettings',
   OnUpdateQuestionPage = 'onUpdateQuestionPage',
+  OnUpdateParty = 'onUpdateParty',
   OnExit = 'onExit',
 
   AddPlayer = 'addPlayer',
@@ -56,7 +67,6 @@ export enum Event {
   SetScorePlayer = 'setScorePlayer',
   SetWinPlayer = 'setWinPlayer',
   SetLosePlayer = 'setLosePlayer',
-  SetPartyScores = 'setPartyScores',
   ResetScores = 'resetScores',
   ResetPlayers = 'resetPlayers',
   UpdateMediaPlayer = 'updateMediaPlayer',
@@ -69,6 +79,14 @@ export enum Event {
   SubmitScoreBigMinus = 'submitScoreBigMinus',
   SubmitScoreLittlePlus = 'submitScoreLittlePlus',
   SubmitScoreLittleMinus = 'submitScoreLittleMinus',
+  OpenParty = 'openParty',
+  CloseParty = 'closeParty',
+  SetPartyGames = 'setPartyGames',
+  SetPartyBots = 'setPartyBots',
+  SkipPartyGame = 'skipPartyGame',
+  RestartPartyGame = 'restartPartyGame',
+  FinishPartyGame = 'finishPartyGame',
+  ClaimPartyStage = 'claimPartyStage',
   KeyPress = 'keyPress',
   SetVolumeSettings = 'setVolumeSettings',
 }

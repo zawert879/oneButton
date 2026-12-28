@@ -40,9 +40,11 @@ Upload/delete при заданном `ADMIN_TOKEN` требуют `x-admin-toke
 ## Домен (`src/entity/`)
 
 - `AppState` — игры; при старте `Default`. `exit` закрывает игру и создаёт новую.
-- `Roster` — игроки, один на сервер: общий для всех `Game` и страницы `/party`; `Game` подписан на него и отписывается при закрытии.
+- `Roster` — игроки, один на сервер: общий для всех `Game`; `Game` подписан на него и отписывается при закрытии.
   `utils/playersFile.ts` (`openRoster`) сохраняет в `PLAYERS_FILE` раз за тик, битый файл → `.broken`. `partyScore` — очки «Одной кнопки»,
   `resetScores` их не трогает.
+- `Party` — «Одна кнопка»: очередь игр, этап, готовность, ставки и их таймер, боты, начисление очков. Изменения собираются в один пуш
+  за тик. Живёт в `Game`, пока экран `Party`; загрузка пака и `closeParty` его закрывают.
 - `Game` — единственный владелец потока вопросов: `selectQuestion`, `next`, `repeatQuestion`, `cancelQuestion`, `nextRound`,
   `previousRound`, `winPlayer` (очки, сброс очереди и кнопок, переход к ответу), `losePlayer`; сам выставляет
   `SiqPackage.currentQuestion` и эмитит экраны синхронно. `loadPack` асинхронный: разбор → очистка папки медиа → распаковка →

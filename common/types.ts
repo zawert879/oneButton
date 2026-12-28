@@ -1,4 +1,4 @@
-import type { AckErrorCode, CostType, Event, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
+import type { AckErrorCode, CostType, Event, PartyPhase, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
 
 export type Dao = {
   type: Event.SelectPack;
@@ -115,14 +115,38 @@ export type Dao = {
   type: Event.SetLosePlayer;
   payload: RequestSetLosePlayer;
 } | {
-  type: Event.SetPartyScores;
-  payload: RequestSetPartyScores;
-} | {
   type: Event.ResetScores;
   payload: RequestVoid;
 } | {
   type: Event.ResetPlayers;
   payload: RequestVoid;
+} | {
+  type: Event.OpenParty;
+  payload: RequestPartyGames;
+} | {
+  type: Event.CloseParty;
+  payload: RequestVoid;
+} | {
+  type: Event.SetPartyGames;
+  payload: RequestPartyGames;
+} | {
+  type: Event.SetPartyBots;
+  payload: RequestSetPartyBots;
+} | {
+  type: Event.SkipPartyGame;
+  payload: RequestVoid;
+} | {
+  type: Event.RestartPartyGame;
+  payload: RequestVoid;
+} | {
+  type: Event.FinishPartyGame;
+  payload: RequestFinishPartyGame;
+} | {
+  type: Event.ClaimPartyStage;
+  payload: RequestClaimPartyStage;
+} | {
+  type: Event.OnUpdateParty;
+  payload: EventUpdateParty;
 } | {
   type: Event.KeyPress;
   payload: RequestKeyPress;
@@ -183,8 +207,24 @@ export type RequestSetLosePlayer = {
   value: number;
 }
 
-export type RequestSetPartyScores = {
-  scores: Array<{ playerId: string; value: number }>;
+export type RequestPartyGames = {
+  games: string[];
+}
+
+export type RequestSetPartyBots = {
+  count: number;
+}
+
+export type RequestFinishPartyGame = {
+  stageId: string;
+  step: number;
+  places: string[][];
+  notes: Record<string, string>;
+}
+
+export type RequestClaimPartyStage = {
+  stageId: string;
+  force?: boolean;
 }
 
 export type RequestUpdateMediaPlayer = {
@@ -278,6 +318,9 @@ export type ResponseGetGame = {
   } | {
     payload: PayloadStartResults;
     screen: Screen.Results;
+  } | {
+    payload: PartyState;
+    screen: Screen.Party;
   } | {
     screen: Screen.Initial;
     payload: PayloadInitial;
@@ -373,6 +416,9 @@ export type PayloadQuestionPage = {
 export type EventUpdateScoreValue = {
   scoreValue: number;
 }
+export type EventUpdateParty = {
+  party: PartyState | null;
+}
 export type EventExit = {
 }
 export type EventUpdateMediaPlayer = {
@@ -429,6 +475,42 @@ export type PayloadStartResults = {
   players: Player[];
   isLastRound: boolean;
   progress: GameProgress;
+}
+
+export type PartySeat = {
+  id: string;
+  name: string;
+  code: string;
+  isBot: boolean;
+  score: number;
+}
+
+export type PartyBet = {
+  playerId: string;
+  targetId: string;
+}
+
+export type PartyResultRow = {
+  playerId: string;
+  place: number;
+  points: number;
+  bonus: number;
+  note: string;
+}
+
+export type PartyState = {
+  phase: PartyPhase;
+  step: number;
+  seats: Array<PartySeat | null>;
+  extraPlayers: number;
+  played: string[];
+  current: string | null;
+  queue: string[];
+  ready: string[];
+  bets: PartyBet[];
+  results: PartyResultRow[];
+  msLeft: number | null;
+  stageId: string | null;
 }
 
 export type PageSnapshotType = {

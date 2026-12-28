@@ -1,15 +1,14 @@
-import { slotCode } from '../slots'
-import { COL, NAMES } from './theme'
+import { COL } from './theme'
+
+const LETTERS = 'ABCDEFGHIJKL'
 
 const emptyPlayer = i => ({
   id: null,
-  code: slotCode(i),
+  code: `Key${LETTERS[i]}`,
   on: false,
   bot: false,
-  full: '',
-  name: NAMES[i],
+  name: '',
   score: 0,
-  saved: null,
   down: false,
   up: 0,
 })

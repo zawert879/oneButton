@@ -10,6 +10,7 @@ const SCREEN_TITLES: Record<Screen, string> = {
   [Screen.QuestionPreparation]: 'Подготовка вопроса',
   [Screen.Question]: 'Вопрос',
   [Screen.Results]: 'Итоги',
+  [Screen.Party]: 'Одна кнопка',
 }
 
 export const screenTitle = (screen: Screen | null): string => (screen ? SCREEN_TITLES[screen] ?? screen : '')

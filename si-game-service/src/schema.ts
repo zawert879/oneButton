@@ -1,17 +1,20 @@
 import { z } from 'zod'
 import type {
   RequestAddPlayer,
+  RequestClaimPartyStage,
+  RequestFinishPartyGame,
   RequestGetGame,
   RequestKeyPress,
   RequestLosePlayer,
   RequestNewGame,
+  RequestPartyGames,
   RequestRemovePlayer,
   RequestSelectGame,
   RequestSelectPack,
   RequestSelectPlayer,
   RequestSelectQuestion,
   RequestSetLosePlayer,
-  RequestSetPartyScores,
+  RequestSetPartyBots,
   RequestSetScoreBig,
   RequestSetScoreLittle,
   RequestSetScorePlayer,
@@ -24,6 +27,7 @@ import type {
   RequestWinPlayer,
 } from './types'
 import { isPackFileName } from './utils/packFiles'
+import { PARTY_SEATS } from './utils/partySeats'
 
 const id = z.string().max(100)
 const name = z.string().trim().max(200)
@@ -57,9 +61,17 @@ export const requestSetScorePlayer: z.ZodType<RequestSetScorePlayer> = z.object(
 export const requestSetWinPlayer: z.ZodType<RequestSetWinPlayer> = z.object({ playerId: id, value: finiteNumber })
 export const requestSetLosePlayer: z.ZodType<RequestSetLosePlayer> = z.object({ playerId: id, value: finiteNumber })
 
-export const requestSetPartyScores: z.ZodType<RequestSetPartyScores> = z.object({
-  scores: z.array(z.object({ playerId: id, value: finiteNumber })).max(100),
+export const requestPartyGames: z.ZodType<RequestPartyGames> = z.object({
+  games: z.array(z.string().regex(/^[a-z]{1,30}$/)).max(100),
 })
+export const requestSetPartyBots: z.ZodType<RequestSetPartyBots> = z.object({ count: z.number().int().min(0).max(PARTY_SEATS) })
+export const requestFinishPartyGame: z.ZodType<RequestFinishPartyGame> = z.object({
+  stageId: id,
+  step: z.number().int(),
+  places: z.array(z.array(id).max(PARTY_SEATS)).max(PARTY_SEATS),
+  notes: z.record(id, z.string().max(200)),
+})
+export const requestClaimPartyStage: z.ZodType<RequestClaimPartyStage> = z.object({ stageId: id, force: z.boolean().optional() })
 
 export const requestSetScoreValue: z.ZodType<RequestSetScoreValue> = z.object({ value: finiteNumber })
 export const requestSetScoreLittle: z.ZodType<RequestSetScoreLittle> = z.object({ value: finiteNumber })
