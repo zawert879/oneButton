@@ -941,6 +941,7 @@ describe('Game: snapshots', () => {
       progress: game.progress,
       screenData: game.getScreenData(),
       media: { time: 3, isPlaying: false },
+      keySearch: null,
     })
     expect(game.getSettings()).toEqual({ scoreValue: 0, big: 200, little: 50, adminVolume: 100, playerVolume: 30 })
   })

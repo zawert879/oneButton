@@ -1,7 +1,9 @@
 import { FC, useEffect, useState } from "react"
 import { Button, QRCode } from "antd"
 import { FullscreenButton } from "@/components/FullscreenButton"
+import { KeySearchButton } from "@/components/keys/KeySearchButton"
 import { useShareOrigin } from "@/hooks/useShareOrigin"
+import { useGameStore } from "@/store/game"
 import { FunPage } from "./FunPage"
 import { PartyArt, QuizArt } from "./ModeArt"
 
@@ -31,6 +33,7 @@ const useQrSize = () => {
 export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
   const size = useQrSize()
   const { status, origin } = useShareOrigin()
+  const hasPlayers = useGameStore(state => state.players.length > 0)
 
   return (
     <FunPage className="tv">
@@ -54,6 +57,7 @@ export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
           </div>
           <div className="tv-buttons">
             <Button size="large" className="fun-go" onClick={() => { window.location.assign(adminPath) }}>Открыть пульт здесь</Button>
+            {hasPlayers && <KeySearchButton size="large" />}
             <FullscreenButton />
           </div>
         </section>

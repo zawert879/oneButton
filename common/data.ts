@@ -26,6 +26,13 @@ export enum PartyPhase {
   Final = 'final',
 }
 
+export enum KeySearchPhase {
+  Waiting = 'waiting',
+  Taken = 'taken',
+  Found = 'found',
+  Done = 'done',
+}
+
 export enum Event {
   NewGame = 'newGame',
   GetGames = 'getGames',
@@ -55,6 +62,7 @@ export enum Event {
   OnUpdateSettings = 'onUpdateSettings',
   OnUpdateQuestionPage = 'onUpdateQuestionPage',
   OnUpdateParty = 'onUpdateParty',
+  OnUpdateKeySearch = 'onUpdateKeySearch',
   OnExit = 'onExit',
 
   AddPlayer = 'addPlayer',
@@ -88,6 +96,9 @@ export enum Event {
   FinishPartyGame = 'finishPartyGame',
   ClaimPartyStage = 'claimPartyStage',
   KeyPress = 'keyPress',
+  StartKeySearch = 'startKeySearch',
+  SkipKeySearch = 'skipKeySearch',
+  StopKeySearch = 'stopKeySearch',
   SetVolumeSettings = 'setVolumeSettings',
 }
 

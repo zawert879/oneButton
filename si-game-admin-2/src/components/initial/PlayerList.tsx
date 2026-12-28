@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { client } from "@/client";
 import { notifyError } from "@/utils/notify";
 import { formatScore } from "@/utils/utils";
+import { KeySearchButton } from "../keys/KeySearchButton";
 import { PlayerKeyInput, PlayerNameInput } from "./PlayerFields";
 
 export const PlayerList: React.FC<{ players: Player[], deletePlayer: (id: string) => void }> = ({ players, deletePlayer }) => {
@@ -44,6 +45,7 @@ export const PlayerItem: React.FC<{ player: Player, deletePlayer: (id: string) =
         {player.score !== 0 && <div className="mt-1 text-sm tabular-nums text-gray-600">Счёт: {formatScore(player.score)}</div>}
       </div>
       <PlayerKeyInput className="!text-base font-bold" code={keyboardKey} onChange={saveKey} />
+      <KeySearchButton playerId={id} className="shrink-0" />
       <Button danger className="shrink-0" aria-label="Удалить" title="Удалить" icon={<DeleteOutlined />} onClick={() => deletePlayer(player.id)}>
         <span className="!hidden sm:!inline lg:!hidden xl:!inline">Удалить</span>
       </Button>

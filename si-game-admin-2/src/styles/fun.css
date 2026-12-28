@@ -333,6 +333,108 @@
   box-shadow: 0 12px 0 #0004;
 }
 
+.fun.key-search {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: clamp(10px, 3vmin, 40px);
+}
+
+.fun.key-search::before {
+  background: #1d1a26bf;
+}
+
+.key-search-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2vmin, 28px);
+  width: min(100%, 1500px);
+  height: min(100%, 900px);
+  padding: clamp(16px, 4vmin, 56px);
+  border-radius: 36px;
+  background: var(--paper);
+  box-shadow: 0 12px 0 #0004;
+  text-align: center;
+}
+
+.key-search-card[data-phase='found'],
+.key-search-card[data-phase='done'] {
+  background: #d8f7cf;
+}
+
+.key-search-card[data-phase='taken'] {
+  background: #ffdcd6;
+}
+
+.key-search-step {
+  margin: 0;
+  font-size: clamp(16px, 3vmin, 34px);
+  font-weight: 700;
+}
+
+.key-search-cap {
+  flex: none;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.35em;
+  border: 5px solid var(--ink);
+  border-radius: 0.3em;
+  background: #fff;
+  box-shadow: 0 0.12em 0 var(--ink);
+  color: var(--ink);
+  font:
+    400 clamp(36px, 13vmin, 130px) / 1 'Dela Gothic One',
+    Rubik,
+    sans-serif;
+  white-space: nowrap;
+  animation: key-found 0.35s ease-out;
+}
+
+[data-phase='waiting'] .key-search-cap {
+  animation: key-wait 1.1s ease-in-out infinite;
+}
+
+.key-search-title {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  font:
+    400 clamp(28px, 12vmin, 120px) / 1.1 'Dela Gothic One',
+    Rubik,
+    sans-serif;
+}
+
+.key-search-note {
+  flex: none;
+  width: 100%;
+  height: 2.8em;
+  font-size: clamp(16px, 3.6vmin, 38px);
+  font-weight: 700;
+}
+
+@keyframes key-wait {
+  50% {
+    transform: translateY(0.1em);
+    box-shadow: 0 0.02em 0 var(--ink);
+  }
+}
+
+@keyframes key-found {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
 .fun-status {
   min-height: 100dvh;
   display: grid;
@@ -379,7 +481,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mode-art.party-line svg {
+  .mode-art.party-line svg,
+  .key-search-card .key-search-cap {
     animation: none;
   }
 

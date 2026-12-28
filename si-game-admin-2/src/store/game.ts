@@ -4,6 +4,7 @@ import type {
   EventUpdateMediaPlayer,
   EventUpdatePlayers,
   GameProgress,
+  KeySearchState,
   PartyState,
   PayloadQuestionPage,
   PayloadStartQuestion,
@@ -58,6 +59,7 @@ type GameData = {
   media: MediaState | null
   party: PartyState | null
   betEndsAt: number | null
+  keySearch: KeySearchState | null
 }
 
 type GameActions = {
@@ -81,6 +83,7 @@ type GameActions = {
   updateMeta: (game: Pick<ResponseGetGame, 'gameId' | 'gameName' | 'packageName' | 'progress'>) => void
   setMedia: (media: EventUpdateMediaPlayer) => void
   updateParty: (party: PartyState | null) => void
+  setKeySearch: (keySearch: KeySearchState | null) => void
 }
 
 export type GameState = GameData & GameActions
@@ -110,6 +113,7 @@ const initialData = (gameId: string | null): GameData => ({
   media: null,
   party: null,
   betEndsAt: null,
+  keySearch: null,
 })
 
 const partyData = (party: PartyState | null): Pick<GameData, 'party' | 'betEndsAt'> => ({
@@ -170,6 +174,7 @@ export const useGameStore = create<GameState>()((set) => ({
       progress: game.progress,
       answeredBy: null,
       media: { ...game.media, receivedAt: Date.now() },
+      keySearch: game.keySearch,
       ...partyData(screenData.screen === Screen.Party ? screenData.payload : null),
     }
     let currentSelector = state.currentSelector
@@ -279,6 +284,8 @@ export const useGameStore = create<GameState>()((set) => ({
   )),
 
   setMedia: (media) => set({ media: { time: media.time, isPlaying: media.isPlaying, receivedAt: Date.now() } }),
+
+  setKeySearch: (keySearch) => set({ keySearch }),
 
   updateParty: (party) => set((state) => ({
     ...partyData(party),
