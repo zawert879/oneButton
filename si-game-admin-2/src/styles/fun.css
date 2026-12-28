@@ -38,6 +38,21 @@
   margin-bottom: 10px;
 }
 
+.fun-logo {
+  display: block;
+  width: clamp(190px, 21vw, 420px);
+}
+
+.fun-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fun-modes .fun-logo {
+  justify-self: center;
+}
+
 .fun-page {
   display: grid;
   gap: clamp(14px, 2vw, 24px);

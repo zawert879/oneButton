@@ -16,6 +16,8 @@ const App = memo(function App({ Component, pageProps }: AppProps) {
     <ConfigProvider theme={theme}>
       <Head>
         <title>oneButton</title>
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
       <MessageHolder />
       <SoundProvider>

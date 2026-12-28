@@ -144,6 +144,10 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
 - **Начальные экраны.** `components/start/`: пульт — `HostStart` (выбор «Своя игра» / «Одна кнопка» → `QuizSetup` с игроками и паками
   либо `client.openParty`), ТВ — `TvStart` (QR и те же две игры). Оформление общее с «Одной кнопкой»: обёртка `FunPage`
   (тема antd `theme/funTheme.ts`) и `styles/fun.css`; пульт «Одной кнопки» и экраны ошибок — в ней же. Экраны самой «Своей игры» синие.
+- **Логотип.** Герой-кнопка на звезде и табличка с названием, надпись в контурах. Исходники — `docs/logo/` (`onebutton.svg` полный,
+  `onebutton-wide.svg` для шапок); копии горизонтального — `si-game-admin-2/public/logo.svg` (компонент `start/Logo.tsx`) и
+  `launcher/src/logo.svg`. Иконка приложения — `launcher/src-tauri/icons/source.svg`, после правки `yarn launcher:icons` и копия
+  `icon.ico` в `si-game-admin-2/public/favicon.ico`; `favicon.svg` — упрощённый герой для вкладки. Картинки README — `docs/readme/`.
 - **Адрес в QR на ТВ.** ТВ часто открыт по `127.0.0.1` (так его открывает лаунчер), поэтому адрес для кода берёт `hooks/useShareOrigin.ts`:
   на loopback — из `GET /api/addresses` (`getLanCandidates`, обновляется раз в 10 с), иначе `location.origin`. Выбранную в окне
   запуска сеть лаунчер передаёт как `/player/?host=<адрес>`; адрес не из списка сервера игнорируется.

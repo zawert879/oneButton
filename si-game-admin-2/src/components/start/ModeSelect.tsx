@@ -3,6 +3,7 @@ import { client } from "@/client"
 import { useAction } from "@/components/party/useAction"
 import { NO_BUZZER_ATTRIBUTE } from "@/hooks/useKeyPress"
 import { useGameStore } from "@/store/game"
+import { Logo } from "./Logo"
 import { PartyArt, QuizArt } from "./ModeArt"
 
 const noBuzzer = { [NO_BUZZER_ATTRIBUTE]: "" }
@@ -21,6 +22,7 @@ export const ModeSelect: FC<{ onQuiz: () => void }> = ({ onQuiz }) => {
 
   return (
     <main {...noBuzzer} className="fun-page fun-modes">
+      <Logo />
       <h1>Во что играем?</h1>
       <div className="modes">
         <button type="button" className="mode" onClick={onQuiz}>

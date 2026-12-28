@@ -5,6 +5,7 @@ import { KeySearchButton } from "@/components/keys/KeySearchButton"
 import { useShareOrigin } from "@/hooks/useShareOrigin"
 import { useGameStore } from "@/store/game"
 import { FunPage } from "./FunPage"
+import { Logo } from "./Logo"
 import { PartyArt, QuizArt } from "./ModeArt"
 
 const QR_QUIET_ZONE = 0.12
@@ -39,6 +40,7 @@ export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
     <FunPage className="tv">
       <main className="tv-start">
         <section>
+          <Logo />
           <h1>Во что играем?</h1>
           <p>
             {status === 'offline'
