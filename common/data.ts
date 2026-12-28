@@ -56,6 +56,9 @@ export enum Event {
   SetScorePlayer = 'setScorePlayer',
   SetWinPlayer = 'setWinPlayer',
   SetLosePlayer = 'setLosePlayer',
+  SetPartyScores = 'setPartyScores',
+  ResetScores = 'resetScores',
+  ResetPlayers = 'resetPlayers',
   UpdateMediaPlayer = 'updateMediaPlayer',
 
   SetScoreValue = 'setScoreValue',

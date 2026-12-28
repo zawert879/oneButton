@@ -20,9 +20,10 @@ import { gameMediaDir, RM_OPTIONS } from '../utils/packages'
 import { parseSIQ } from '../utils/parseSIQ'
 import { MediaPlayer } from './MediaPlayer'
 import { GameError } from './GameError'
-import { Player } from './Player'
+import type { Player, SavedPlayer } from './Player'
 import type { Question } from './Question'
 import { QueuePlayers } from './QueuePlayers'
+import { Roster, type RosterChange } from './Roster'
 import { Score } from './Score'
 import { Settings } from './Settings'
 import { SiqPackage } from './SiqPackage'
@@ -75,9 +76,9 @@ export class Game {
   private _isButtonsActive = false
   private _isLoadingPack = false
   private _isClosed = false
-  private readonly _players = new Map<string, Player>()
+  private readonly _leaveRoster: () => void
 
-  constructor(name: string) {
+  constructor(name: string, private readonly _roster = new Roster()) {
     this.id = uuid()
     this._name = name
 
@@ -89,6 +90,9 @@ export class Game {
     this._settings = new Settings()
     this._queuePlayers = new QueuePlayers(gameContainer)
     this._mediaPlayer = new MediaPlayer(this._eventEmitter)
+    this._leaveRoster = this._roster.subscribe(change => {
+      this.onRosterChange(change)
+    })
   }
 
   public get package(): SiqPackage | null {
@@ -132,7 +136,7 @@ export class Game {
   }
 
   public get players(): Player[] {
-    return [...this._players.values()]
+    return this._roster.players
   }
 
   public get playersWithQueue(): PlayerType[] {
@@ -162,6 +166,7 @@ export class Game {
     }
 
     this._isClosed = true
+    this._leaveRoster()
     this._package?.close()
     this._eventEmitter.emit(GameEvent.Exit)
     this._eventEmitter.removeAllListeners()
@@ -376,33 +381,28 @@ export class Game {
     }
   }
 
-  public addPlayer(): Player {
-    const player = new Player(changed => {
-      this.pushPlayerUpdate(changed)
-    })
-    this._players.set(player.id, player)
-    this._eventEmitter.emit(GameEvent.UpdatePlayers, {
-      added: [this.playerData(player)],
-      removed: [],
-      updated: [],
-      currentSelector: this._currentSelector,
-    } satisfies EventUpdatePlayers)
-    return player
+  public addPlayer(data: Partial<SavedPlayer> = {}): Player {
+    return this._roster.add(data)
   }
 
   public removePlayer(id: string) {
-    this._players.delete(id)
-    if (this._currentSelector === id) {
-      this._currentSelector = null
-    }
+    this._roster.remove([id])
+  }
 
-    this._queuePlayers.removePlayer(id)
-    this._eventEmitter.emit(GameEvent.UpdatePlayers, {
-      added: [],
-      removed: [id],
-      updated: [],
-      currentSelector: this._currentSelector,
-    } satisfies EventUpdatePlayers)
+  public resetPlayers() {
+    this._roster.remove(this.players.map(player => player.id))
+  }
+
+  public resetScores() {
+    for (const player of this.players) {
+      player.resetScore()
+    }
+  }
+
+  public setPartyScores(scores: Array<{ playerId: string; value: number }>) {
+    for (const { playerId, value } of scores) {
+      this.getPlayer(playerId)?.setPartyScore(value)
+    }
   }
 
   public updatePlayer(id: string, name: string, keyboardKey?: string) {
@@ -418,21 +418,15 @@ export class Game {
   }
 
   public getPlayerByKey(key: string): Player | undefined {
-    for (const player of this._players.values()) {
-      if (player.keyboardKey === key) {
-        return player
-      }
-    }
-
-    return undefined
+    return this.players.find(player => player.keyboardKey === key)
   }
 
   public getPlayer(id: string): Player | undefined {
-    return this._players.get(id)
+    return this._roster.get(id)
   }
 
   public winPlayer(id: string): void {
-    const player = this._players.get(id)
+    const player = this.getPlayer(id)
     if (!player) {
       return
     }
@@ -447,7 +441,7 @@ export class Game {
   }
 
   public losePlayer(id: string): void {
-    this._players.get(id)?.lose(this._score.value)
+    this.getPlayer(id)?.lose(this._score.value)
     this._queuePlayers.removePlayer(id)
   }
 
@@ -615,19 +609,24 @@ export class Game {
       score: player.score,
       win: player.winCount,
       lose: player.loseCount,
+      partyScore: player.partyScore,
       queue: this._queuePlayers.getPlayer(player.id),
     }
   }
 
-  private pushPlayerUpdate(player: Player) {
-    if (!this._players.has(player.id)) {
-      return
+  private onRosterChange({ added, removed, updated }: RosterChange) {
+    for (const id of removed) {
+      if (this._currentSelector === id) {
+        this._currentSelector = null
+      }
+
+      this._queuePlayers.removePlayer(id)
     }
 
     this._eventEmitter.emit(GameEvent.UpdatePlayers, {
-      added: [],
-      removed: [],
-      updated: [this.playerData(player)],
+      added: added.map(player => this.playerData(player)),
+      removed,
+      updated: updated.map(player => this.playerData(player)),
       currentSelector: this._currentSelector,
     } satisfies EventUpdatePlayers)
   }

@@ -190,8 +190,8 @@ export class Controller {
       })],
 
       [Event.GetPlayers, this.gameRequest(Schema.requestVoid, (_, game) => game.playersWithQueue, isPublic)],
-      [Event.AddPlayer, this.gameRequest(Schema.requestVoid, (_, game) => {
-        game.addPlayer()
+      [Event.AddPlayer, this.gameRequest(Schema.requestAddPlayer, (player, game) => {
+        game.addPlayer(player)
       })],
       [Event.RemovePlayer, this.gameRequest(Schema.requestRemovePlayer, ({ playerId }, game) => {
         game.removePlayer(playerId)
@@ -216,6 +216,15 @@ export class Controller {
       })],
       [Event.SetLosePlayer, this.gameRequest(Schema.requestSetLosePlayer, ({ playerId, value }, game) => {
         game.getPlayer(playerId)?.setLose(value)
+      })],
+      [Event.SetPartyScores, this.gameRequest(Schema.requestSetPartyScores, ({ scores }, game) => {
+        game.setPartyScores(scores)
+      })],
+      [Event.ResetScores, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.resetScores()
+      })],
+      [Event.ResetPlayers, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.resetPlayers()
       })],
       [Event.KeyPress, this.gameRequest(Schema.requestKeyPress, ({ code }, game) => {
         game.playerUsedButton(code)

@@ -11,6 +11,7 @@ const PAGES = [
   { url: '/', page: '/' },
   { url: '/admin/smoke-test', page: '/admin' },
   { url: '/player/smoke-test', page: '/player' },
+  { url: '/party', page: '/party' },
 ]
 
 const root = path.resolve(__dirname, '..')

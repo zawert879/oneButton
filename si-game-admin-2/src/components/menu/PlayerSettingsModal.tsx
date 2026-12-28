@@ -1,6 +1,7 @@
 import { Button, Divider, Flex, Modal } from "antd";
 import React, { memo, useCallback } from "react";
 import { PlayerInSetting } from "./PlayerInSetting";
+import { PlayersReset } from "../initial/PlayersReset";
 import { client } from "@/client";
 import { useGameStore } from "@/store/game";
 import { notifyError } from "@/utils/notify";
@@ -74,6 +75,7 @@ export const PlayerSettingsModal: React.FC<{ open: boolean; onBack: () => void }
               />
             ))
           }
+          <PlayersReset players={players} className="mt-2" />
         </Flex>
       </Modal>
     </>

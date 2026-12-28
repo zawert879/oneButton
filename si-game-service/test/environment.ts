@@ -15,6 +15,7 @@ export default class SigameTestEnvironment extends TestEnvironment {
     env.SIGAME_TEST_ROOT = this._root
     env.SIQ_DIR = path.join(this._root, 'siq')
     env.PACKAGES_DIR = path.join(this._root, 'packages')
+    delete env.PLAYERS_FILE
     env.FRONTEND_STATIC_DIR = path.join(this._root, 'public')
     delete env.ADMIN_TOKEN
     delete env.PORT

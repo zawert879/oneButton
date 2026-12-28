@@ -36,7 +36,7 @@ yarn typecheck | yarn lint | yarn build
 
 ## Env сервера (`src/config.ts`, читаются при импорте)
 
-`PORT` (иначе 4000 с запасными портами), `ADMIN_TOKEN` (opt-in), `SIQ_DIR`, `PACKAGES_DIR`, `FRONTEND_STATIC_DIR`.
+`PORT` (иначе 4000 с запасными портами), `ADMIN_TOKEN` (opt-in), `SIQ_DIR`, `PACKAGES_DIR`, `PLAYERS_FILE` (иначе `players.json` рядом с `PACKAGES_DIR`), `FRONTEND_STATIC_DIR`.
 Упакованный бинарник по умолчанию хранит данные в `siq/` рядом с собой, если такая папка есть, иначе
 `~/Library/Application Support/SIGame` / `%LOCALAPPDATA%\SIGame`.
 

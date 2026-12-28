@@ -1,8 +1,11 @@
 import { Game } from './Game'
+import { Roster } from './Roster'
 import { removeGameMedia } from '../utils/packages'
 
 export class AppState {
   private _games = new Map<string, Game>()
+
+  constructor(private readonly _roster = new Roster()) {}
 
   public get games(): Game[] {
     return [...this._games.values()].filter(game => !game.isClosed)
@@ -14,7 +17,7 @@ export class AppState {
   }
 
   newGame(gameName: string): Game {
-    const game = new Game(gameName)
+    const game = new Game(gameName, this._roster)
     this._games.set(game.id, game)
     return game
   }

@@ -4,6 +4,7 @@ import { DeleteOutlined } from "@ant-design/icons";
 import { useCallback } from "react";
 import { client } from "@/client";
 import { notifyError } from "@/utils/notify";
+import { formatScore } from "@/utils/utils";
 import { PlayerKeyInput, PlayerNameInput } from "./PlayerFields";
 
 export const PlayerList: React.FC<{ players: Player[], deletePlayer: (id: string) => void }> = ({ players, deletePlayer }) => {
@@ -38,7 +39,10 @@ export const PlayerItem: React.FC<{ player: Player, deletePlayer: (id: string) =
 
   return (
     <li className="flex items-start gap-2 border-b border-gray-200 py-3 last:border-b-0">
-      <PlayerNameInput className="min-w-0 flex-1 !text-base font-bold" name={player.name} onSave={saveName} />
+      <div className="min-w-0 flex-1">
+        <PlayerNameInput className="!text-base font-bold" name={player.name} onSave={saveName} />
+        {player.score !== 0 && <div className="mt-1 text-sm tabular-nums text-gray-600">Счёт: {formatScore(player.score)}</div>}
+      </div>
       <PlayerKeyInput className="!text-base font-bold" code={keyboardKey} onChange={saveKey} />
       <Button danger className="shrink-0" aria-label="Удалить" title="Удалить" icon={<DeleteOutlined />} onClick={() => deletePlayer(player.id)}>
         <span className="!hidden sm:!inline lg:!hidden xl:!inline">Удалить</span>

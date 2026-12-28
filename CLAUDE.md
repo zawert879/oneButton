@@ -47,8 +47,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | Каталог | Стек | Назначение |
 |---|---|---|
-| `si-game-service/` | Koa 2, socket.io 4, zod, TS (commonjs), Jest | Игровой сервер; состояние игр только в памяти |
-| `si-game-admin-2/` | Next.js 14.2 pages router, `output: 'export'`, antd 5, Tailwind 3, zustand | Весь UI: экран игроков `/player/<id>` и пульт ведущего `/admin/<id>` |
+| `si-game-service/` | Koa 2, socket.io 4, zod, TS (commonjs), Jest | Игровой сервер; состояние игр в памяти, игроки — в `players.json` |
+| `si-game-admin-2/` | Next.js 14.2 pages router, `output: 'export'`, antd 5, Tailwind 3, zustand | Весь UI: экран игроков `/player/<id>`, пульт ведущего `/admin/<id>` и сборник мини-игр «Одна кнопка» `/party` |
 | `common/` | TS | `data.ts` — рантайм-enum'ы протокола, `types.ts` — типы запросов/ответов/пушей |
 | `launcher/` | Tauri 2 (Rust, `src-tauri/`), статический HTML/CSS/JS (`src/`) | Окно запуска: сайдкар-сервер, QR и адрес для ТВ, пульт, экран игроков в Chrome/Edge, брандмауэр Windows |
 
@@ -90,8 +90,8 @@ yarn build          # static export → out/
 CI: `check.yml` — то же на PR; `build.yml` — check + матрица лаунчера (macOS arm64/x64, Windows x64) в артефакты
 `sigame-launcher-*` на каждый push; `release.yml` — релиз DMG и установщика по тегу `v*`.
 
-Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управления), `SIQ_DIR`, `PACKAGES_DIR`, `FRONTEND_STATIC_DIR`
-(`si-game-service/src/config.ts`, читаются один раз при импорте). Упакованный бинарник по умолчанию хранит данные не в cwd,
+Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управления), `SIQ_DIR`, `PACKAGES_DIR`, `PLAYERS_FILE`,
+`FRONTEND_STATIC_DIR` (`si-game-service/src/config.ts`, читаются один раз при импорте). Упакованный бинарник по умолчанию хранит данные не в cwd,
 а в `~/Library/Application Support/SIGame` / `%LOCALAPPDATA%\SIGame` (или `siq/` рядом с исполняемым файлом, если он там есть).
 
 ## Архитектура — что не видно из одного файла
@@ -116,6 +116,15 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   перед пушем экрана — никаких двух подписчиков на одно событие и `process.nextTick`. Экраны:
   Screensaver → ThemeList → RoundName → ThemeListInRound → Table → [QuestionPreparation] → Question → Table → Results.
   Снимок для reload и payload пушей строит `Game.getScreenData()`. `Question.isAvailable === true` — вопрос ещё не сыгран.
+- **Игроки.** Один `Roster` (`entity/Roster.ts`) на сервер, общий для всех `Game` и страницы `/party`: «Выход» и новый пак
+  их не трогают. `utils/playersFile.ts` пишет каждое изменение в `PLAYERS_FILE` (по умолчанию `players.json` рядом с
+  `PACKAGES_DIR`, запись через `.part` + rename) и читает при старте; нечитаемый файл откладывается в `players.json.broken`.
+  `resetPlayers` удаляет всех, `resetScores` обнуляет очки и счётчики «Своей игры»; очки «Одной кнопки» — отдельное поле
+  `partyScore` (`setPartyScores`).
+- **«Одна кнопка».** `src/party/` — обычный JS без React: `index.js` (`createParty(root, options)` — лобби, ход игры, кадр),
+  `core/` (рисование, звук, ввод, заготовки), `games/<id>.js` — по файлу на игру, порядок в `games/index.js`; типы снаружи —
+  `index.d.ts`. `components/screens/PartyScreen.tsx` связывает её с `client`. 12 мест = клавиши A–L (коробка с кнопками),
+  игрок с другой клавишей занимает свободное место (`slots.js`). Боты только на странице. Стили — `styles/party.css`, всё под `.party`.
 - **Фронтенд-состояние.** Один zustand-store `store/game.ts` на экран; `hooks/useGameConnection.ts` делает
   `selectGame` + `getGame`, применяет пуши строго по порядку и перезагружает снимок после реконнекта.
   Дельты `onUpdatePlayers` сливает только `store/players.ts`.

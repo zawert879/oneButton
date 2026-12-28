@@ -3,6 +3,7 @@ import { DEFAULT_REQUEST_TIMEOUT, Socket } from './Socket'
 import { ClientErrorCode, RequestError } from './errors'
 import type {
   Dao,
+  RequestSetPartyScores,
   RequestUpdateMediaPlayer,
   ResponseGetGame,
   ResponseGetGames,
@@ -204,8 +205,8 @@ export class Client {
     return this.request<ResponseGetPlayers>({ type: Event.GetPlayers, payload: {} })
   }
 
-  async addPlayer(): Promise<void> {
-    await this.request<ResponseVoid>({ type: Event.AddPlayer, payload: {} })
+  async addPlayer(name?: string, keyboardKey?: string): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.AddPlayer, payload: { name, keyboardKey } })
   }
 
   async removePlayer(playerId: string): Promise<void> {
@@ -238,6 +239,18 @@ export class Client {
 
   async setLosePlayer(playerId: string, value: number): Promise<void> {
     await this.request<ResponseVoid>({ type: Event.SetLosePlayer, payload: { playerId, value } })
+  }
+
+  async setPartyScores(scores: RequestSetPartyScores['scores']): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SetPartyScores, payload: { scores } })
+  }
+
+  async resetScores(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.ResetScores, payload: {} })
+  }
+
+  async resetPlayers(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.ResetPlayers, payload: {} })
   }
 
   async setScoreValue(value: number): Promise<void> {

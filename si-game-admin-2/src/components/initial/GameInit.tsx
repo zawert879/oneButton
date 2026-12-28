@@ -5,6 +5,8 @@ import { GameInfo } from "../GameInfo";
 import { PackList } from "./PackList";
 import { UploadPack } from "../UploadPack";
 import { PlayerList } from "./PlayerList";
+import { PlayersReset } from "./PlayersReset";
+import { PartyButton } from "../PartyButton";
 import { client } from "@/client";
 import { useGameStore, type GameMeta } from "@/store/game";
 import { notifyError } from "@/utils/notify";
@@ -41,11 +43,13 @@ export const GameInit: React.FC<{ game: GameMeta }> = memo(function GameInit({ g
           <Button type="primary" size="large" block className="mt-2" icon={<UserAddOutlined />} onClick={onNewPlayer}>
             Новый игрок
           </Button>
+          <PlayersReset players={players} className="mt-2" />
         </section>
         <section aria-label="Выбор пака" className={CARD}>
           <h2 className={TITLE}>Выбор пака</h2>
           <PackList />
           <UploadPack />
+          <PartyButton block className="mt-2" />
         </section>
       </div>
     </div>

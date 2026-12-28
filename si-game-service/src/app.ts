@@ -7,7 +7,7 @@ import path from 'path'
 import serve from 'koa-static'
 import mount from 'koa-mount'
 import { SystemEvent } from './data'
-import { FRONTEND_STATIC_DIR, PACKAGES_DIR, SIQ_DIR } from './config'
+import { FRONTEND_STATIC_DIR, PACKAGES_DIR, PLAYERS_FILE, SIQ_DIR } from './config'
 import { isAdminToken } from './auth'
 import { serveFiles } from './api/files'
 import { Controller } from './api/socket/Controller'
@@ -16,6 +16,7 @@ import { router } from './api/rest/router'
 import { AppState } from './entity/AppState'
 import { launcherStatus } from './launcherStatus'
 import { mediaDir, removeStaleMedia } from './utils/packages'
+import { openRoster } from './utils/playersFile'
 import { isPageRequest } from './utils/pageRoutes'
 import { shouldLogHttpError } from './utils/httpErrors'
 
@@ -40,7 +41,7 @@ const io = new Server(httpServer, {
   },
 })
 
-const appState = new AppState()
+const appState = new AppState(openRoster(PLAYERS_FILE))
 
 app.use(cors())
 app.use(router.routes())

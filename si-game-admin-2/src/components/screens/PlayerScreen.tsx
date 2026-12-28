@@ -15,6 +15,7 @@ import { ConnectionBanner } from "@/components/ConnectionBanner"
 import { GameStatusView } from "./GameStatusView"
 import { FirstGameRedirect } from "./FirstGameRedirect"
 import { FullscreenButton, FullscreenCornerButton } from "@/components/FullscreenButton"
+import { PartyButton } from "@/components/PartyButton"
 import { SoundUnlock } from "@/components/SoundUnlock"
 import { SoundType, useSound } from "@/hooks/useSound"
 import { useGameConnection } from "@/hooks/useGameConnection"
@@ -65,6 +66,7 @@ const InitialScreen: FC<{ adminPath: string }> = ({ adminPath }) => {
           GO
         </Button>
         <FullscreenButton />
+        <PartyButton />
       </div>
     </div>
   )

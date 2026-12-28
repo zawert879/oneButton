@@ -17,7 +17,7 @@ export type Dao = {
   payload: RequestSelectGame;
 } | {
   type: Event.AddPlayer;
-  payload: RequestVoid;
+  payload: RequestAddPlayer;
 } | {
   type: Event.RemovePlayer;
   payload: RequestRemovePlayer;
@@ -115,6 +115,15 @@ export type Dao = {
   type: Event.SetLosePlayer;
   payload: RequestSetLosePlayer;
 } | {
+  type: Event.SetPartyScores;
+  payload: RequestSetPartyScores;
+} | {
+  type: Event.ResetScores;
+  payload: RequestVoid;
+} | {
+  type: Event.ResetPlayers;
+  payload: RequestVoid;
+} | {
   type: Event.KeyPress;
   payload: RequestKeyPress;
 } | {
@@ -173,6 +182,11 @@ export type RequestSetLosePlayer = {
   playerId: string;
   value: number;
 }
+
+export type RequestSetPartyScores = {
+  scores: Array<{ playerId: string; value: number }>;
+}
+
 export type RequestUpdateMediaPlayer = {
   time: number;
   isPlaying: boolean;
@@ -282,6 +296,11 @@ export type RequestSelectGame = {
   gameId: string;
 }
 
+export type RequestAddPlayer = {
+  name?: string;
+  keyboardKey?: string;
+}
+
 export type RequestRemovePlayer = {
   playerId: string;
 }
@@ -311,6 +330,7 @@ export type Player = {
   score: number;
   win: number;
   lose: number;
+  partyScore: number;
 }
 
 // events

@@ -47,6 +47,16 @@ metadata:
 `hooks/useKeyPress.tsx` шлёт `keyPress(e.key, e.code)` на любой странице, игнорируя поля ввода, автоповтор и шорткаты с
 модификаторами (одиночные Ctrl/Alt/Cmd — кнопки). Хранится `code`, показывается `keyLabel` (`utils/keys.ts`).
 
+## «Одна кнопка» (`/party`)
+
+- `src/party/` — JS на canvas без React, разнесён из одностраничной версии: `core/` — общие заготовки, `games/<id>.js` — игра
+  (`id, cat, name, key, rule, bg, pic(c), make(players)`; `make` возвращает `{over, note, press, ai, update, draw}`, `over` — группы мест).
+  Новая игра: файл + строка в `games/index.js`. Пользователь просит короткие динамичные игры на одну кнопку, без ведущего и вопросов.
+- `PartyScreen` грузит модуль динамически, отключает `keyPress` (`setIsEnable(false)`) и шлёт изменения через `client`. Без admin-токена
+  играть можно, но игроки и очки не сохраняются.
+- Состав с сервера применяется только в лобби и перед игрой, не посреди раунда.
+- Шрифты Dela Gothic One и Rubik (кириллица и латиница, лицензия OFL рядом) лежат в `public/fonts/party/`, интернет не нужен.
+
 ## Медиа
 
 `components/MediaPlayer.tsx` (react-player + media-chrome). Источник правды — состояние сервера в `store/game.ts` `media`

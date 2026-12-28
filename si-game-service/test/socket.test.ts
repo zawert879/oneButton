@@ -72,6 +72,7 @@ describe('socket API', () => {
     }
 
     clients = []
+    server.app.defaultGame.resetPlayers()
   })
 
   afterAll(async () => {
@@ -210,7 +211,7 @@ describe('socket API', () => {
     expect(console.error).not.toHaveBeenCalled()
   })
 
-  test('selectGame: the same game twice keeps one subscription; another game stops the pushes of the previous one', async () => {
+  test('selectGame: the same game twice keeps one subscription; another game stops the pushes of the previous one, the players are common', async () => {
     const a = await connect()
     const b = await connect()
     const first = await gameFor(a, b)
@@ -225,7 +226,6 @@ describe('socket API', () => {
 
     await a.request(Event.SelectGame, { gameId: second })
     from = a.mark()
-    await b.request(Event.AddPlayer)
     await b.request(Event.SubmitScoreBigPlus)
     await b.request(Event.SelectPack, { file: 'test4.siq' })
     await a.sync()
@@ -233,8 +233,9 @@ describe('socket API', () => {
 
     await a.request(Event.AddPlayer)
     expect(a.since(from, Event.OnUpdatePlayers)).toHaveLength(1)
-    expect(await a.request<Player[]>(Event.GetPlayers)).toHaveLength(1)
-    expect(await b.request<Player[]>(Event.GetPlayers)).toHaveLength(2)
+    const players = await a.request<Player[]>(Event.GetPlayers)
+    expect(players).toHaveLength(2)
+    expect(await b.request<Player[]>(Event.GetPlayers)).toEqual(players)
     expect(subscribers(findGame(first))).toBe(1)
     expect(subscribers(findGame(second))).toBe(1)
   })
