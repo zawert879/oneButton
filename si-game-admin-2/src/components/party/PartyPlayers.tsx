@@ -41,8 +41,8 @@ export const PartyPlayers: FC<{ party: PartyState }> = ({ party }) => {
   }
 
   return (
-    <section aria-label="Игроки" className="min-w-0 rounded-2xl bg-white p-3 shadow-md sm:p-5">
-      <h2 className="m-0 mb-1 text-lg font-bold sm:text-xl">Игроки</h2>
+    <section aria-label="Игроки" className="fun-card">
+      <h2>Игроки</h2>
       <p className="m-0 mb-2 text-sm text-gray-600">Каждый нажимает свою кнопку на ТВ и появляется здесь. Можно добавить и вручную.</p>
       <PlayerList players={players} deletePlayer={removePlayer} />
       <Button type="primary" size="large" block className="mt-2" icon={<UserAddOutlined />} onClick={() => { void addPlayer() }}>

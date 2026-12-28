@@ -1,0 +1,69 @@
+import { FC, useEffect, useState } from "react"
+import { Button, QRCode } from "antd"
+import { FullscreenButton } from "@/components/FullscreenButton"
+import { FunPage } from "./FunPage"
+import { PartyArt, QuizArt } from "./ModeArt"
+
+const QR_QUIET_ZONE = 0.12
+const QR_FRAME = 1 + 2 * QR_QUIET_ZONE
+const QR_MIN_SIZE = 120
+const WIDE_LAYOUT = 900
+const PAGE_MARGIN = 96
+
+const qrSize = (): number => {
+  const { innerWidth, innerHeight } = window
+  const free = innerWidth >= WIDE_LAYOUT ? Math.min(innerHeight - PAGE_MARGIN, innerWidth * 0.46) : innerWidth * 0.8
+  return Math.max(QR_MIN_SIZE, Math.floor(free / QR_FRAME))
+}
+
+const useQrSize = () => {
+  const [size, setSize] = useState(0)
+  useEffect(() => {
+    const update = () => setSize(qrSize())
+    update()
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [])
+  return size
+}
+
+export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
+  const size = useQrSize()
+
+  return (
+    <FunPage className="tv">
+      <main className="tv-start">
+        <section>
+          <h1>Во что играем?</h1>
+          <p>Ведущий наводит телефон на код и выбирает игру</p>
+          <div className="tv-modes">
+            <figure className="mode">
+              <QuizArt />
+              <figcaption>Своя игра</figcaption>
+            </figure>
+            <figure className="mode">
+              <PartyArt />
+              <figcaption>Одна кнопка</figcaption>
+            </figure>
+          </div>
+          <div className="tv-buttons">
+            <Button size="large" className="fun-go" onClick={() => { window.location.assign(adminPath) }}>Открыть пульт здесь</Button>
+            <FullscreenButton />
+          </div>
+        </section>
+        {size > 0 && (
+          <div className="tv-qr" style={{ padding: Math.round(size * QR_QUIET_ZONE) }}>
+            <QRCode
+              value={`${window.location.origin}${adminPath}`}
+              color="#000000"
+              bgColor="#ffffff"
+              bordered={false}
+              errorLevel="M"
+              size={size}
+            />
+          </div>
+        )}
+      </main>
+    </FunPage>
+  )
+}

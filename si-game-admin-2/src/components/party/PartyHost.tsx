@@ -1,5 +1,6 @@
 import { FC, ReactNode, useEffect, useState } from "react"
 import { Button, Popconfirm } from "antd"
+import { ArrowLeftOutlined } from "@ant-design/icons"
 import { client } from "@/client"
 import { PartyPhase } from "@/data"
 import { NO_BUZZER_ATTRIBUTE } from "@/hooks/useKeyPress"
@@ -7,6 +8,7 @@ import { useNextKey } from "@/hooks/useNextKey"
 import { gameById, randomGames } from "@/party/catalog"
 import { useGameStore } from "@/store/game"
 import type { PartyState } from "@/types"
+import { FunPage } from "@/components/start/FunPage"
 import { PartyPlayers } from "./PartyPlayers"
 import { PartyQueue } from "./PartyQueue"
 import { PartyScores } from "./PartyScores"
@@ -109,16 +111,16 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
   useNextKey(canGoNext, goNext)
 
   return (
-    <div {...noBuzzer} className="min-h-dvh bg-blue-700 px-2 py-3 font-sans sm:px-6 sm:py-8">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:gap-4">
-        <header className="rounded-2xl bg-amber-300 p-3 text-slate-900 shadow-md sm:p-5">
+    <FunPage>
+      <main {...noBuzzer} className="fun-page">
+        <header className="fun-card">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               {current && <div className="text-sm font-bold">Игра {played.length + 1} из {total}</div>}
-              <h1 className="m-0 text-2xl font-bold leading-tight sm:text-3xl">{title}</h1>
+              <h1>{title}</h1>
             </div>
             {isLobby || isFinal ? (
-              <Button onClick={close}>{isLobby ? 'Назад' : 'К выбору пака'}</Button>
+              <Button size="large" icon={<ArrowLeftOutlined />} onClick={close}>{isLobby ? 'Назад' : 'К выбору игры'}</Button>
             ) : (
               <Popconfirm title="Выйти из «Одной кнопки»?" description="Игроки и их очки останутся" okText="Выйти" cancelText="Отмена" onConfirm={close}>
                 <Button>Выйти</Button>
@@ -127,13 +129,13 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
           </div>
           <p className="mb-0 mt-2 text-base">{text}</p>
           {(next || isFinal) && (
-            <Button type="primary" danger size="large" block className="!mt-3 !h-14 !text-xl !font-bold" disabled={!isFinal && !canGoNext} onClick={() => { isFinal ? repeat() : void goNext() }}>
+            <Button size="large" block className="fun-go !mt-4" disabled={!isFinal && !canGoNext} onClick={() => { isFinal ? repeat() : void goNext() }}>
               {isFinal ? 'Сыграть ещё' : next}
             </Button>
           )}
-          {hint && <p className="mb-0 mt-2 text-center text-sm font-bold">{hint}</p>}
+          {hint && <p className="mb-0 mt-4 text-center text-sm font-bold">{hint}</p>}
           {!isLobby && !isFinal && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
               {phase === PartyPhase.Play && (
                 <Popconfirm title="Начать эту игру заново?" okText="Заново" cancelText="Отмена" onConfirm={restart}>
                   <Button className="flex-1">Начать заново</Button>
@@ -152,11 +154,11 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
             </div>
           )}
         </header>
-        <div className={`grid items-start gap-3 sm:gap-4 ${isFinal ? "" : "lg:grid-cols-2"}`}>
+        <div className={`fun-columns ${isFinal ? "single" : ""}`}>
           {isLobby ? <PartyPlayers party={party} /> : <PartyScores party={party} />}
           {!isFinal && <PartyQueue party={party} title={isLobby ? 'Игры' : 'Следующие игры'} min={isLobby ? 1 : 0} />}
         </div>
-      </div>
-    </div>
+      </main>
+    </FunPage>
   )
 }

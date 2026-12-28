@@ -60,12 +60,12 @@ export const PartyQueue: FC<{ party: PartyState, title: string, min: number }> =
   }
 
   return (
-    <section aria-label={title} className="min-w-0 rounded-2xl bg-white p-3 shadow-md sm:p-5">
+    <section aria-label={title} className="fun-card">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-lg font-bold sm:text-xl">{title}</h2>
+        <h2 className="!mb-0">{title}</h2>
         <Stepper label="Сколько игр" value={games.length} min={min} max={GAMES.length - (party.current ? 1 : 0)} onChange={resize} />
       </div>
-      <div className="mb-2 grid grid-cols-3 gap-2">
+      <div className="fun-tools">
         <Button className="!px-1" icon={<AppstoreOutlined />} onClick={() => setIsCatalogOpen(true)}>Выбрать</Button>
         <Button className="!px-1" icon={<SwapOutlined />} disabled={games.length < 2} onClick={() => { void save(randomOrder(games)) }}>Перемешать</Button>
         <Button className="!px-1" icon={<ReloadOutlined />} disabled={games.length === 0} onClick={() => { void save(pickFresh(games.length, [])) }}>Случайные</Button>

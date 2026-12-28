@@ -1,5 +1,4 @@
-import React, { FC, useEffect, useRef, useState } from "react"
-import { Button, QRCode } from "antd"
+import React, { FC, useEffect, useRef } from "react"
 import * as Data from "@/data"
 import { Screensaver } from "@/components/admin/Screensaver"
 import ThemesList from "@/components/player/ThemesList"
@@ -14,62 +13,13 @@ import { Results } from "@/components/Results"
 import { ConnectionBanner } from "@/components/ConnectionBanner"
 import { GameStatusView } from "./GameStatusView"
 import { FirstGameRedirect } from "./FirstGameRedirect"
-import { FullscreenButton, FullscreenCornerButton } from "@/components/FullscreenButton"
+import { FullscreenCornerButton } from "@/components/FullscreenButton"
 import { PartyStage } from "@/components/party/PartyStage"
+import { TvStart } from "@/components/start/TvStart"
 import { SoundUnlock } from "@/components/SoundUnlock"
 import { SoundType, useSound } from "@/hooks/useSound"
 import { useGameConnection } from "@/hooks/useGameConnection"
 import { useGameStore } from "@/store/game"
-
-const QR_QUIET_ZONE = 0.12
-const QR_RESERVED_HEIGHT = 190
-
-const useQrSize = () => {
-  const [size, setSize] = useState(0)
-  useEffect(() => {
-    const update = () => {
-      const byHeight = (window.innerHeight - QR_RESERVED_HEIGHT) / (1 + 2 * QR_QUIET_ZONE)
-      const byWidth = (window.innerWidth * 0.8) / (1 + 2 * QR_QUIET_ZONE)
-      setSize(Math.max(120, Math.floor(Math.min(byHeight, byWidth))))
-    }
-    update()
-    window.addEventListener("resize", update)
-    return () => window.removeEventListener("resize", update)
-  }, [])
-  return size
-}
-
-const InitialScreen: FC<{ adminPath: string }> = ({ adminPath }) => {
-  const size = useQrSize()
-  const quietZone = Math.round(size * QR_QUIET_ZONE)
-
-  return (
-    <div className="fixed inset-0 overflow-hidden bg-blue-700 flex flex-col justify-center items-center gap-[3vh] p-4">
-      {size > 0 && (
-        <div className="bg-white rounded-2xl shadow-2xl" style={{ padding: quietZone }}>
-          <QRCode
-            value={`${window.location.origin}${adminPath}`}
-            color="#000000"
-            bgColor="#ffffff"
-            bordered={false}
-            errorLevel="M"
-            size={size}
-          />
-        </div>
-      )}
-      <div className="flex flex-wrap justify-center items-center gap-4">
-        <Button
-          size="large"
-          className="!h-auto !px-[2.4em] !py-[0.3em] !text-[length:clamp(1.5rem,3.4vh,3.5rem)] !font-bold !tracking-wider !text-blue-900 !bg-yellow-300 !border-yellow-300 hover:!bg-yellow-200"
-          onClick={() => { window.location.assign(adminPath) }}
-        >
-          GO
-        </Button>
-        <FullscreenButton />
-      </div>
-    </div>
-  )
-}
 
 export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }> = ({ gameId, resolved }) => {
   const { playSound } = useSound()
@@ -117,7 +67,7 @@ export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }>
     return (
       <>
         <ConnectionBanner />
-        <GameStatusView route="player" status={loadedGameId === gameId ? status : 'loading'} error={error} className="h-screen" />
+        <GameStatusView route="player" status={loadedGameId === gameId ? status : 'loading'} error={error} />
       </>
     )
   }
@@ -137,7 +87,7 @@ export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }>
     <>
       <ConnectionBanner />
       <SoundUnlock hint={screen !== Data.Screen.Initial} />
-      {screen === Data.Screen.Initial && <InitialScreen adminPath={adminPath} />}
+      {screen === Data.Screen.Initial && <TvStart adminPath={adminPath} />}
       {screen !== Data.Screen.Initial &&
         <div className="fixed inset-0 overflow-hidden bg-blue-700 flex flex-col">
           {players.length > 0 && <PlayerPanel players={players} />}

@@ -10,8 +10,8 @@ export const PartyScores: FC<{ party: PartyState }> = ({ party }) => {
   const isResult = party.phase === PartyPhase.Result
 
   return (
-    <section aria-label="Общий счёт" className="min-w-0 rounded-2xl bg-white p-3 shadow-md sm:p-5">
-      <h2 className="m-0 mb-1 text-lg font-bold sm:text-xl">Общий счёт</h2>
+    <section aria-label="Общий счёт" className="fun-card">
+      <h2>Общий счёт</h2>
       <ol className="m-0 list-none p-0">
         {seats.map(({ id, name, score }) => {
           const row = isResult ? party.results.find(item => item.playerId === id) : undefined

@@ -1,5 +1,6 @@
 import '../styles/globals.css'
 import '../styles/party.css'
+import '../styles/fun.css'
 import React, { memo } from 'react'
 import { ConfigProvider } from 'antd'
 import type { AppProps } from 'next/app'

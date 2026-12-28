@@ -1,7 +1,7 @@
 import React, { FC } from "react"
 import dynamic from "next/dynamic"
 import * as Data from "@/data"
-import { GameInit } from "@/components/initial/GameInit"
+import { HostStart } from "@/components/start/HostStart"
 import { Menu } from "@/components/menu/Menu"
 import { ScoreManager } from "@/components/ScoreManager"
 import { PlayerTable } from "@/components/admin/PlayerTable"
@@ -61,9 +61,7 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
     return (
       <>
         <ConnectionBanner />
-        <div className="min-h-dvh bg-blue-700 px-2 py-3 font-sans sm:px-6 sm:py-8">
-          <GameInit game={meta} />
-        </div>
+        <HostStart />
       </>
     )
   }
