@@ -29,5 +29,4 @@ Docker-деплой (GHCR + dcm.zawserv.ru) удалён 2026-09-18 по реш�
   (~1 час после попытки) или `xattr -d com.apple.quarantine <файл>`. Ad-hoc подпись без hardened runtime — с `--options runtime`
   pkg-бинарник на Node 24 падает без entitlement `com.apple.security.cs.allow-jit`.
 - Windows без сертификата — SmartScreen «Выполнить в любом случае»; включённый Smart App Control блокирует без обхода.
-- `gh` CLI на машине не установлен; статус Actions для публичного репо `zawert879/sigame` смотреть через
-  `https://api.github.com/repos/zawert879/sigame/actions/runs`.
+- Репозиторий `zawert879/oneButton` публичный; `gh` CLI установлен и авторизован, статус Actions — `gh run list`.

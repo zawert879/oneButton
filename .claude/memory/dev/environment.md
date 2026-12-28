@@ -11,7 +11,7 @@ Node 24 (root `engines`, CI, pkg-таргеты), Yarn 1 (classic, `--frozen-loc
 `scripts/package.js`). Rust 1.98 через rustup в `~/.cargo/bin` (установлен 2026-09-19 без правки профиля шелла — в PATH
 не прописан; `scripts/launcher.js` добавляет его сам), таргеты aarch64/x86_64-apple-darwin и x86_64-pc-windows-msvc
 (последний — только для `cargo clippy`), компоненты clippy и rustfmt. Tauri CLI — `launcher/node_modules` (`yarn --cwd launcher tauri`). В корне нет зависимостей и workspaces — `yarn install --frozen-lockfile` в `si-game-service/` и `si-game-admin-2/`.
-`gh` CLI на машине нет; статус Actions публичного репо — через `https://api.github.com/repos/zawert879/sigame/actions/runs`.
+`gh` CLI установлен (Homebrew) и авторизован: PR — `gh pr create`, статус Actions — `gh run list`.
 
 ## Команды
 

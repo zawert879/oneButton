@@ -13,7 +13,8 @@ CORS → REST `/api` → раздача медиа `PACKAGES_DIR/<run>/…` на
 `app.ts` не слушает порт — это делает `index.ts` после `portGuard` (тесты вызывают `httpServer.listen(0)`).
 
 REST: `POST /api/upload` (только `.siq`, basename, zip проверяется, temp-файлы удаляются всегда), `GET /api/packs`
-(`PackInfo {name, file, isBroken}`, кэш по mtime/size), `DELETE /api/packs?file=`, `GET /api/health` (`{app:'sigame', version}`).
+(`PackInfo {name, file, isBroken}`, кэш по mtime/size), `DELETE /api/packs?file=`, `GET /api/health` (`{app:'sigame', version}`),
+`GET /api/addresses` (адреса этого компьютера в сети по убыванию пригодности, для QR на ТВ).
 Upload/delete при заданном `ADMIN_TOKEN` требуют `x-admin-token` или `?token=` (`src/api/rest/requireAdmin.ts`, сравнение timing-safe в `src/auth.ts`).
 
 ## Socket-протокол
@@ -22,7 +23,7 @@ Upload/delete при заданном `ADMIN_TOKEN` требуют `x-admin-toke
 - На соединение — `Controller`; обработчики — таблица `[Event, handler]` в `Controller.handlers()`; обёртка `wrap()`:
   admin-проверка → zod (`src/schema.ts`, каждая схема `z.ZodType<RequestX>`) → выбранная игра → ack результата или
   `AckError {error: GAME_NOT_FOUND|GAME_NOT_SELECTED|UNAUTHORIZED|INVALID_PAYLOAD|FAILED}`. Отсутствующий callback допустим.
-- Публичные без токена: getGames, getGame, selectGame, getPlayers, getSettings, keyPress.
+- Публичные без токена: getGames, getGame, selectGame, getPlayers, getSettings, keyPress, startKeySearch, skipKeySearch, stopKeySearch, finishPartyGame, claimPartyStage.
 - Пуши: `Controller._gameListeners` подписывается на события `Game` (`src/events.ts`) и шлёт в свой сокет:
   onStart* (payload из `Game.getScreenData()`), onUpdatePlayers, onUpdateScoreValue, onUpdateQuestionPage, onUpdateMediaPlayer,
   onUpdateSettings, onExit. selectGame переподписывает с предыдущей игры; Exit/disconnect — отписка.

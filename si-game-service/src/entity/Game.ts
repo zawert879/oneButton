@@ -2,12 +2,13 @@ import EventEmitter from 'eventemitter3'
 import fs from 'fs/promises'
 import path from 'path'
 import { v4 as uuid } from 'uuid'
-import { QuestionType, RoundType, Screen, siqDir } from '../data'
+import { PartyPhase, QuestionType, RoundType, Screen, siqDir } from '../data'
 import { GameEvent } from '../events'
 import type {
   EventUpdateMediaPlayer,
   EventUpdatePlayers,
   GameProgress,
+  KeySearchState,
   PayloadQuestionPage,
   PayloadStartQuestion,
   PayloadStartResults,
@@ -20,6 +21,7 @@ import { gameMediaDir, RM_OPTIONS } from '../utils/packages'
 import { parseSIQ } from '../utils/parseSIQ'
 import { MediaPlayer } from './MediaPlayer'
 import { GameError } from './GameError'
+import { KeySearch } from './KeySearch'
 import { Party } from './Party'
 import type { Player, SavedPlayer } from './Player'
 import type { Question } from './Question'
@@ -44,6 +46,7 @@ export type Events = {
   [GameEvent.UpdateSettings]: () => void;
   [GameEvent.UpdatePage]: () => void;
   [GameEvent.UpdateParty]: () => void;
+  [GameEvent.UpdateKeySearch]: () => void;
   [GameEvent.Exit]: () => void;
   [GameEvent.UpdateMediaPlayer]: (event: EventUpdateMediaPlayer) => void;
 }
@@ -70,6 +73,7 @@ export class Game {
   private readonly _eventEmitter = new EventEmitter()
   private _package: SiqPackage | null = null
   private _party: Party | null = null
+  private _keySearch: KeySearch | null = null
   private readonly _score: Score
   private _currentSelector: string | null = null
   private readonly _settings: Settings
@@ -105,6 +109,10 @@ export class Game {
 
   public get party(): Party | null {
     return this._party
+  }
+
+  public get keySearch(): KeySearchState | null {
+    return this._keySearch?.state ?? null
   }
 
   public get packageName(): string | null {
@@ -175,6 +183,7 @@ export class Game {
 
     this._isClosed = true
     this._leaveRoster()
+    this._keySearch?.close()
     this._party?.close()
     this._package?.close()
     this._eventEmitter.emit(GameEvent.Exit)
@@ -250,6 +259,7 @@ export class Game {
   }
 
   public next(): void {
+    this.stopKeySearch()
     switch (this._screen) {
       case Screen.Screensaver: {
         this.setScreen(Screen.ThemeList)
@@ -403,7 +413,41 @@ export class Game {
     this.setScreen(Screen.Table)
   }
 
+  public startKeySearch(playerId?: string): void {
+    if (this._party?.phase === PartyPhase.Play) {
+      throw new GameError('Сначала доиграйте текущую игру')
+    }
+
+    const players = this.players.filter(player => playerId === undefined || player.id === playerId)
+    if (players.length === 0) {
+      throw new GameError(playerId === undefined ? 'Сначала добавьте игроков' : 'Игрок не найден')
+    }
+
+    this._keySearch?.close()
+    this._keySearch = new KeySearch(this._roster, players.map(player => player.id), isFinished => {
+      if (isFinished) {
+        this._keySearch = null
+      }
+
+      this._eventEmitter.emit(GameEvent.UpdateKeySearch)
+    })
+    this._eventEmitter.emit(GameEvent.UpdateKeySearch)
+  }
+
+  public skipKeySearch(): void {
+    this._keySearch?.skip()
+  }
+
+  public stopKeySearch(): void {
+    this._keySearch?.stop()
+  }
+
   public playerUsedButton(key: string) {
+    if (this._keySearch) {
+      this._keySearch.press(key)
+      return
+    }
+
     if (this._party) {
       this._party.press(key)
       return
@@ -512,6 +556,7 @@ export class Game {
       progress: this.progress,
       screenData: this.getScreenData(),
       media: this._mediaPlayer.state,
+      keySearch: this.keySearch,
     }
   }
 
@@ -675,6 +720,9 @@ export class Game {
       currentSelector: this._currentSelector,
     } satisfies EventUpdatePlayers)
     this._party?.onPlayersChange()
+    if (removed.length > 0) {
+      this._keySearch?.onPlayersRemoved(removed)
+    }
   }
 
   private dropParty() {

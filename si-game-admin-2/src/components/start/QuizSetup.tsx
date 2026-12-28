@@ -5,6 +5,7 @@ import { client } from "@/client"
 import { PackList } from "@/components/initial/PackList"
 import { PlayerList } from "@/components/initial/PlayerList"
 import { PlayersReset } from "@/components/initial/PlayersReset"
+import { KeySearchButton } from "@/components/keys/KeySearchButton"
 import { UploadPack } from "@/components/UploadPack"
 import { useGameStore } from "@/store/game"
 import { notifyError } from "@/utils/notify"
@@ -41,6 +42,7 @@ export const QuizSetup: FC<{ onBack: () => void }> = ({ onBack }) => {
           <Button type="primary" size="large" block className="mt-2" icon={<UserAddOutlined />} onClick={() => { void addPlayer() }}>
             Новый игрок
           </Button>
+          <KeySearchButton size="large" block className="mt-2" />
           <PlayersReset players={players} className="mt-2" />
         </section>
         <section aria-label="Выбор пака" className="fun-card">

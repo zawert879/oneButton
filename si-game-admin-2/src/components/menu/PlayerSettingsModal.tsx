@@ -2,6 +2,7 @@ import { Button, Divider, Flex, Modal } from "antd";
 import React, { memo, useCallback } from "react";
 import { PlayerInSetting } from "./PlayerInSetting";
 import { PlayersReset } from "../initial/PlayersReset";
+import { KeySearchButton } from "../keys/KeySearchButton";
 import { client } from "@/client";
 import { useGameStore } from "@/store/game";
 import { notifyError } from "@/utils/notify";
@@ -62,11 +63,13 @@ export const PlayerSettingsModal: React.FC<{ open: boolean; onBack: () => void }
           >
             Добавить игрока
           </Button>
+          <KeySearchButton block />
           <Divider className="!my-2" />
           {
             players.map(player => (
               <PlayerInSetting
                 key={player.id}
+                playerId={player.id}
                 onChangeName={onChangeName(player.id)}
                 onChangeKey={onChangeKey(player.id)}
                 onDelete={onDeletePlayer(player.id)}

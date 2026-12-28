@@ -39,7 +39,7 @@ const ACTIVATION_KEYS = new Set(['Enter', ' '])
 const activatesControl = (e: globalThis.KeyboardEvent): boolean =>
     ACTIVATION_KEYS.has(e.key) && e.target instanceof Element && e.target.closest(`[${NO_BUZZER_ATTRIBUTE}]`) !== null
 
-const isShortcut = (e: globalThis.KeyboardEvent): boolean =>
+export const isShortcut = (e: globalThis.KeyboardEvent): boolean =>
     (e.ctrlKey || e.metaKey || e.altKey) && !MODIFIER_KEYS.has(e.key)
 
 export const KeyPressProvider: React.FC<PropsWithChildren> = ({ children }) => {

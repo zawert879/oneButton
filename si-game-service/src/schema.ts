@@ -21,6 +21,7 @@ import type {
   RequestSetScoreValue,
   RequestSetVolumeSettings,
   RequestSetWinPlayer,
+  RequestStartKeySearch,
   RequestUpdateMediaPlayer,
   RequestUpdatePlayer,
   RequestVoid,
@@ -54,6 +55,7 @@ export const requestUpdatePlayer: z.ZodType<RequestUpdatePlayer> = z.object({
   name,
   keyboardKey: keyboardKey.optional(),
 })
+export const requestStartKeySearch: z.ZodType<RequestStartKeySearch> = z.object({ playerId: id.optional() })
 export const requestSelectPlayer: z.ZodType<RequestSelectPlayer> = z.object({ playerId: id })
 export const requestWinPlayer: z.ZodType<RequestWinPlayer> = z.object({ playerId: id })
 export const requestLosePlayer: z.ZodType<RequestLosePlayer> = z.object({ playerId: id })

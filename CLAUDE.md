@@ -113,7 +113,7 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   zod-валидацию (`src/schema.ts`), проверку выбранной игры и ack.
 - **Admin-токен (opt-in).** При заданном `ADMIN_TOKEN` мутирующие события и `POST /api/upload`,
   `DELETE /api/packs` требуют токен (`socket.handshake.auth.token` / заголовок `x-admin-token`). Публичные:
-  getGames, getGame, selectGame, getPlayers, getSettings, keyPress. Клиент берёт `?token=` из URL и хранит в localStorage.
+  getGames, getGame, selectGame, getPlayers, getSettings, keyPress, start/skip/stopKeySearch. Клиент берёт `?token=` из URL и хранит в localStorage.
 - **Домен.** `Game` один управляет потоком вопросов (open/close/pages) и явно обновляет `SiqPackage.currentQuestion`
   перед пушем экрана — никаких двух подписчиков на одно событие и `process.nextTick`. Экраны:
   Screensaver → ThemeList → RoundName → ThemeListInRound → Table → [QuestionPreparation] → Question → Table → Results.
@@ -123,6 +123,11 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   `PACKAGES_DIR`, запись через `.part` + rename) и читает при старте; нечитаемый файл откладывается в `players.json.broken`.
   `resetPlayers` удаляет всех, `resetScores` обнуляет очки и счётчики «Своей игры»; очки «Одной кнопки» — отдельное поле
   `partyScore`.
+- **Поиск кнопок.** `entity/KeySearch.ts` (создаёт `Game.startKeySearch(playerId?)`): по очереди ждёт нажатия каждого игрока, пуш —
+  `onUpdateKeySearch`, снимок — `getGame().keySearch`. Пока поиск идёт, все `keyPress` с любого устройства уходят в него, а не в игру.
+  Кнопка уже спрошенного (или не участвующего) игрока — «занята», кнопка ещё ждущего переходит к нажавшему. `next()` поиск
+  останавливает, во время мини-игры он не запускается. UI — `components/keys/`: плашка `KeySearchStage` на ТВ, `KeySearchModal`
+  на пульте; клавиши обе перехватывают через `useKeySearchInput` (window, capture), в том числе Enter и пробел.
 - **«Одна кнопка».** Экран `Screen.Party`; состояние целиком на сервере в `entity/Party.ts` (создаёт `Game.openParty`), пуш —
   `onUpdateParty` со всем состоянием. Этапы: `lobby → intro → play → result → bet → intro … → final`; `step` растёт при каждом
   переходе. Ведущий правит очередь игр (`setPartyGames` — только ещё не сыгранные) и идёт дальше обычным `next`; intro и result
@@ -133,6 +138,9 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
 - **Начальные экраны.** `components/start/`: пульт — `HostStart` (выбор «Своя игра» / «Одна кнопка» → `QuizSetup` с игроками и паками
   либо `client.openParty`), ТВ — `TvStart` (QR и те же две игры). Оформление общее с «Одной кнопкой»: обёртка `FunPage`
   (тема antd `theme/funTheme.ts`) и `styles/fun.css`; пульт «Одной кнопки» и экраны ошибок — в ней же. Экраны самой «Своей игры» синие.
+- **Адрес в QR на ТВ.** ТВ часто открыт по `127.0.0.1` (так его открывает лаунчер), поэтому адрес для кода берёт `hooks/useShareOrigin.ts`:
+  на loopback — из `GET /api/addresses` (`getLanCandidates`, обновляется раз в 10 с), иначе `location.origin`. Выбранную в окне
+  запуска сеть лаунчер передаёт как `/player/?host=<адрес>`; адрес не из списка сервера игнорируется.
 - **Код «Одной кнопки».** `src/party/` — обычный JS без React: `index.js` (`createParty(root, options).setState(...)`), `views.js`
   (разметка экранов), `catalog.js` (список игр для пульта), `core/`, `games/<id>.js`. React-часть — `components/party/`:
   `PartyStage` (ТВ), `PartyHost` (пульт). Каталог трогает `window` при загрузке, поэтому пульт подключает его через `dynamic`
@@ -190,7 +198,7 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
 - Обрывы соединения клиентом (EPIPE, ECONNRESET при перемотке медиа) Koa не печатает — `app.on('error')` в `src/app.ts`
   регистрируется до `app.callback()`, иначе Koa добавит свой обработчик со стеком.
 - XML-парсер работает с `parseTagValue: false`: тексты пака всегда строки.
-- Jest-тесты сервиса (364) собирают `.siq`-фикстуры на лету (`test/helpers`); конфиг читается при импорте, поэтому env
+- Jest-тесты сервиса (403) собирают `.siq`-фикстуры на лету (`test/helpers`); конфиг читается при импорте, поэтому env
   выставляется до `require` модулей приложения.
 - Порт: сервер проверяет его до `listen` (`src/portGuard.ts`); если `PORT` не задан и 4000 занят — `/api/health` чужого
   процесса, затем 4001–4010, затем любой свободный. Баннер печатает реальный порт и две ссылки: для ТВ и для ведущего.

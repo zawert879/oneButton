@@ -1,4 +1,4 @@
-import type { AckErrorCode, CostType, Event, PartyPhase, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
+import type { AckErrorCode, CostType, Event, KeySearchPhase, PartyPhase, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
 
 export type Dao = {
   type: Event.SelectPack;
@@ -151,6 +151,18 @@ export type Dao = {
   type: Event.KeyPress;
   payload: RequestKeyPress;
 } | {
+  type: Event.StartKeySearch;
+  payload: RequestStartKeySearch;
+} | {
+  type: Event.SkipKeySearch;
+  payload: RequestVoid;
+} | {
+  type: Event.StopKeySearch;
+  payload: RequestVoid;
+} | {
+  type: Event.OnUpdateKeySearch;
+  payload: EventUpdateKeySearch;
+} | {
   type: Event.NextRound;
   payload: RequestVoid;
 } | {
@@ -235,6 +247,10 @@ export type RequestUpdateMediaPlayer = {
 export type RequestKeyPress = {
   key: string;
   code: string;
+}
+
+export type RequestStartKeySearch = {
+  playerId?: string;
 }
 
 export type RequestSetVolumeSettings = {
@@ -326,6 +342,7 @@ export type ResponseGetGame = {
     payload: PayloadInitial;
   };
   media: EventUpdateMediaPlayer;
+  keySearch: KeySearchState | null;
 }
 
 export type GameProgress = {
@@ -419,6 +436,9 @@ export type EventUpdateScoreValue = {
 export type EventUpdateParty = {
   party: PartyState | null;
 }
+export type EventUpdateKeySearch = {
+  keySearch: KeySearchState | null;
+}
 export type EventExit = {
 }
 export type EventUpdateMediaPlayer = {
@@ -475,6 +495,15 @@ export type PayloadStartResults = {
   players: Player[];
   isLastRound: boolean;
   progress: GameProgress;
+}
+
+export type KeySearchState = {
+  phase: KeySearchPhase;
+  playerId: string | null;
+  ownerId: string | null;
+  code: string | null;
+  position: number;
+  total: number;
 }
 
 export type PartySeat = {

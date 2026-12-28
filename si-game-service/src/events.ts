@@ -13,6 +13,7 @@ export enum GameEvent {
   UpdateScoreValue = 'UpdateScoreValue',
   UpdateSettings = 'UpdateSettings',
   UpdateParty = 'UpdateParty',
+  UpdateKeySearch = 'UpdateKeySearch',
   Exit = 'Exit',
   UpdateMediaPlayer = 'OnUpdateMediaPlayer',
 }

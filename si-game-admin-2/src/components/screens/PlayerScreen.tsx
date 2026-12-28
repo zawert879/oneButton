@@ -16,6 +16,7 @@ import { FirstGameRedirect } from "./FirstGameRedirect"
 import { FullscreenCornerButton } from "@/components/FullscreenButton"
 import { PartyStage } from "@/components/party/PartyStage"
 import { TvStart } from "@/components/start/TvStart"
+import { KeySearchStage } from "@/components/keys/KeySearchStage"
 import { SoundUnlock } from "@/components/SoundUnlock"
 import { SoundType, useSound } from "@/hooks/useSound"
 import { useGameConnection } from "@/hooks/useGameConnection"
@@ -77,6 +78,7 @@ export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }>
       <>
         <ConnectionBanner />
         <PartyStage />
+        <KeySearchStage />
       </>
     )
   }
@@ -105,6 +107,7 @@ export const PlayerScreen: FC<{ gameId: string | undefined, resolved: boolean }>
           <FullscreenCornerButton />
         </div>
       }
+      <KeySearchStage />
     </>
   )
 }

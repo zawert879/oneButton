@@ -11,6 +11,7 @@ import ThemeRound from "@/components/admin/ThemeRound"
 import { AdminTable } from "@/components/admin/AdminTable"
 import { QuestionAdmin } from "@/components/admin/QuestionAdmin"
 import { HostActions } from "@/components/admin/HostActions"
+import { KeySearchModal } from "@/components/keys/KeySearchModal"
 import { Results } from "@/components/Results"
 import { ConnectionBanner } from "@/components/ConnectionBanner"
 import { SoundUnlock } from "@/components/SoundUnlock"
@@ -62,6 +63,7 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
       <>
         <ConnectionBanner />
         <HostStart />
+        <KeySearchModal />
       </>
     )
   }
@@ -71,6 +73,7 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
       <>
         <ConnectionBanner />
         <PartyHost party={party} />
+        <KeySearchModal />
       </>
     )
   }
@@ -81,6 +84,7 @@ export const AdminScreen: FC<{ gameId: string | undefined, resolved: boolean }> 
     <>
       <ConnectionBanner />
       <SoundUnlock />
+      <KeySearchModal />
       <div className="flex min-h-dvh flex-col bg-slate-200 font-sans lg:h-dvh lg:min-h-[36rem]">
         <Menu refresh={refresh} />
         <div className="flex flex-1 flex-col gap-2 p-2 sm:gap-3 sm:p-3 lg:min-h-0 lg:flex-row">

@@ -204,6 +204,18 @@ export class Client {
     this.socket.send<ResponseVoid>({ type: Event.KeyPress, payload: { key, code } }, KEY_PRESS_TIMEOUT).catch(() => undefined)
   }
 
+  async startKeySearch(playerId?: string): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.StartKeySearch, payload: { playerId } })
+  }
+
+  async skipKeySearch(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SkipKeySearch, payload: {} })
+  }
+
+  async stopKeySearch(): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.StopKeySearch, payload: {} })
+  }
+
   async getPlayers(): Promise<ResponseGetPlayers> {
     return this.request<ResponseGetPlayers>({ type: Event.GetPlayers, payload: {} })
   }

@@ -3,6 +3,7 @@ import { Button } from "antd"
 import { UserAddOutlined } from "@ant-design/icons"
 import { client } from "@/client"
 import { PlayerList } from "@/components/initial/PlayerList"
+import { KeySearchButton } from "@/components/keys/KeySearchButton"
 import { useGameStore } from "@/store/game"
 import type { PartyState } from "@/types"
 import { notifyError } from "@/utils/notify"
@@ -48,6 +49,7 @@ export const PartyPlayers: FC<{ party: PartyState }> = ({ party }) => {
       <Button type="primary" size="large" block className="mt-2" icon={<UserAddOutlined />} onClick={() => { void addPlayer() }}>
         Новый игрок
       </Button>
+      <KeySearchButton size="large" block className="mt-2" />
       {party.extraPlayers > 0 && (
         <p className="mb-0 mt-2 text-sm font-bold text-red-700">Мест 12, остальные игроки ({party.extraPlayers}) пропускают</p>
       )}

@@ -97,6 +97,9 @@ export class Controller {
       [GameEvent.UpdateParty]: () => {
         this.pushParty()
       },
+      [GameEvent.UpdateKeySearch]: () => {
+        this.pushKeySearch()
+      },
       [GameEvent.UpdateMediaPlayer]: data => {
         this.send({ type: Event.OnUpdateMediaPlayer, payload: data })
       },
@@ -229,6 +232,15 @@ export class Controller {
       })],
       [Event.KeyPress, this.gameRequest(Schema.requestKeyPress, ({ code }, game) => {
         game.playerUsedButton(code)
+      }, isPublic)],
+      [Event.StartKeySearch, this.gameRequest(Schema.requestStartKeySearch, ({ playerId }, game) => {
+        game.startKeySearch(playerId)
+      }, isPublic)],
+      [Event.SkipKeySearch, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.skipKeySearch()
+      }, isPublic)],
+      [Event.StopKeySearch, this.gameRequest(Schema.requestVoid, (_, game) => {
+        game.stopKeySearch()
       }, isPublic)],
 
       [Event.OpenParty, this.gameRequest(Schema.requestPartyGames, ({ games }, game) => {
@@ -431,6 +443,15 @@ export class Controller {
     }
 
     this.send({ type: Event.OnUpdateParty, payload: { party: game.party?.state ?? null } })
+  }
+
+  private pushKeySearch() {
+    const game = this._selectedGame
+    if (!game) {
+      return
+    }
+
+    this.send({ type: Event.OnUpdateKeySearch, payload: { keySearch: game.keySearch } })
   }
 
   private pushPage() {
