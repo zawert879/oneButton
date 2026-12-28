@@ -1,6 +1,7 @@
 import type EventEmitter from 'eventemitter3'
 import fs from 'fs'
 import path from 'path'
+import { io } from 'socket.io-client'
 import { AckErrorCode, Event, QuestionAnswerType, QuestionType, RoundType, Screen } from '../src/data'
 import type { Game } from '../src/entity/Game'
 import { GameEvent } from '../src/events'
@@ -91,6 +92,22 @@ describe('socket API', () => {
       progress: { roundIndex: 0, roundsCount: 0, questionsPlayed: 0, questionsTotal: 0 },
       screenData: { screen: Screen.Initial, payload: {} },
     })
+  })
+
+  test.each(['websocket', 'polling'])('an HTML page of a pack (Origin: null) cannot connect over %s', async transport => {
+    const open = async (origin: string) => new Promise<boolean>(resolve => {
+      const socket = io(server.base, { transports: [transport], reconnection: false, forceNew: true, extraHeaders: { origin } })
+      socket.once('connect', () => {
+        socket.close()
+        resolve(true)
+      })
+      socket.once('connect_error', () => {
+        socket.close()
+        resolve(false)
+      })
+    })
+    expect(await open('null')).toBe(false)
+    expect(await open('http://192.168.1.5:4000')).toBe(true)
   })
 
   test('every request is acknowledged, also without a selected game', async () => {
@@ -312,10 +329,12 @@ describe('socket API', () => {
     expect(started.payload).toEqual({
       id: id(100),
       comments: null,
+      showmanComments: null,
       currentPage: page({ text: '007' }),
       nextPage: page({ image: 'pic 1.png' }),
       pageIndex: 0,
       pagesCount: 3,
+      isAnswer: false,
       isAvailable: true,
       price: 100,
       rightAnswer: ['Бонд'],
@@ -327,6 +346,7 @@ describe('socket API', () => {
       currentSelector: null,
       answerGroup: [],
       answerType: QuestionAnswerType.DEFAULT,
+      answerPoint: null,
     })
     expect(admin.payloads(from, Event.OnUpdateScoreValue)).toEqual([{ scoreValue: 100 }])
     expect(await display.waitFor(Event.OnStartQuestion, { from: displayFrom })).toEqual(started)
@@ -338,7 +358,7 @@ describe('socket API', () => {
 
     from = await next()
     expect(admin.payloads(from, Event.OnUpdateQuestionPage))
-      .toEqual([{ payload: { pageIndex: 1, pagesCount: 3, currentPage: page({ image: 'pic 1.png' }), nextPage: page({ isMarker: true, text: 'Бонд' }) } }])
+      .toEqual([{ payload: { pageIndex: 1, pagesCount: 3, isAnswer: false, currentPage: page({ image: 'pic 1.png' }), nextPage: page({ isMarker: true, text: 'Бонд' }) } }])
 
     from = admin.mark()
     await admin.request(Event.WinPlayer, { playerId: vasya.id })

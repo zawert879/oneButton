@@ -96,6 +96,7 @@ export enum Event {
   FinishPartyGame = 'finishPartyGame',
   ClaimPartyStage = 'claimPartyStage',
   KeyPress = 'keyPress',
+  AnswerHtml = 'answerHtml',
   StartKeySearch = 'startKeySearch',
   SkipKeySearch = 'skipKeySearch',
   StopKeySearch = 'stopKeySearch',
@@ -119,6 +120,8 @@ export enum QuestionType {
 export enum QuestionAnswerType {
   DEFAULT = 'default',
   Group = 'group',
+  Point = 'point',
+  Client = 'client',
 }
 
 export enum Knows {

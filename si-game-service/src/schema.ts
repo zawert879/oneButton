@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type {
   RequestAddPlayer,
+  RequestAnswerHtml,
   RequestClaimPartyStage,
   RequestFinishPartyGame,
   RequestGetGame,
@@ -82,6 +83,12 @@ export const requestSetScoreBig: z.ZodType<RequestSetScoreBig> = z.object({ valu
 export const requestKeyPress: z.ZodType<RequestKeyPress> = z.object({
   key: z.string().max(64),
   code: z.string().max(64),
+})
+export const requestAnswerHtml: z.ZodType<RequestAnswerHtml> = z.object({
+  questionId: id,
+  pageIndex: z.number().int().min(0),
+  playerId: id,
+  isRight: z.boolean(),
 })
 export const requestUpdateMediaPlayer: z.ZodType<RequestUpdateMediaPlayer> = z.object({
   time: finiteNumber.min(0),

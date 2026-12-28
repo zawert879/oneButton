@@ -1,8 +1,8 @@
 import { FC, ReactNode, useCallback, useRef, useState } from "react";
 import { ArrowRightOutlined, CheckOutlined, CloseOutlined, LoadingOutlined } from "@ant-design/icons";
 import { client } from "@/client";
-import { QuestionType, RoundType, Screen } from "@/data";
-import { useGameStore, type GameState, type PlayerView } from "@/store/game";
+import { QuestionAnswerType, QuestionType, RoundType, Screen } from "@/data";
+import { answeringPlayer, useGameStore, type GameState, type PlayerView } from "@/store/game";
 import { NEXT_KEY, NO_BUZZER_ATTRIBUTE } from "@/hooks/useKeyPress";
 import { useNextKey } from "@/hooks/useNextKey";
 import { useCooldown } from "@/hooks/useCooldown";
@@ -39,6 +39,7 @@ const RESULTS_LABEL = "Итоги раунда";
 const JUDGE_COOLDOWN_MS = 700;
 
 const ANSWER_SHOWN = { full: "Ответ показан", short: "Ответ показан" };
+const GAME_WON = { full: "Ответ засчитан", short: "Засчитано" };
 const PICK_PLAYER = { full: "Выберите отвечающего в таблице", short: "Выберите игрока" };
 const NOBODY = { full: "Никто не нажал", short: "Никто не нажал" };
 
@@ -80,18 +81,21 @@ const tableHintOf = (state: GameState): string => {
   return TABLE_HINT;
 };
 
-const answeringOf = (state: GameState): PlayerView | null => {
-  if (state.screen !== Screen.Question) {
-    return null;
-  }
-  return state.players.find(player => player.queue === 0) ?? null;
-};
-
 type IdleStatus = { full: string; short: string };
 
+const isAnswerShown = ({ question, questionPage }: GameState): boolean => {
+  if (!questionPage || questionPage.currentPage?.isMarker) {
+    return !!questionPage;
+  }
+  return questionPage.pageIndex > 0 && !questionPage.nextPage && question?.answerType !== QuestionAnswerType.Client;
+};
+
 const idleStatusOf = (state: GameState): IdleStatus => {
-  if (state.questionPage?.currentPage?.isMarker || (state.questionPage && state.questionPage.pageIndex > 0 && !state.questionPage.nextPage)) {
+  if (isAnswerShown(state)) {
     return ANSWER_SHOWN;
+  }
+  if (state.question?.answerType === QuestionAnswerType.Client && state.answeredBy) {
+    return GAME_WON;
   }
   if (state.question && state.question.type !== QuestionType.DEFAULT) {
     return PICK_PLAYER;
@@ -208,7 +212,7 @@ export const HostActions: FC<{ className?: string }> = ({ className }) => {
   const screen = useGameStore(state => state.screen);
   const step = useGameStore(nextStepOf);
   const isLastRound = useGameStore(state => state.isLastRound);
-  const answering = useGameStore(answeringOf);
+  const answering = useGameStore(answeringPlayer);
   const idleStatus = useGameStore(idleStatusOf);
   const tableHint = useGameStore(tableHintOf);
   const roundPlayed = useGameStore(roundPlayedOf);

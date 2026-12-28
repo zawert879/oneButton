@@ -1,3 +1,4 @@
+import { type PagePoint } from '../types'
 import { Page } from './Page'
 
 export class PageBuilder {
@@ -10,6 +11,7 @@ export class PageBuilder {
   private _voice: string | null = null
   private _html: string | null = null
   private _htmlFile: string | null = null
+  private _point: PagePoint | null = null
 
   private _isMarker = false
 
@@ -21,6 +23,10 @@ export class PageBuilder {
 
   public get pagesCount(): number {
     return this._pages.length
+  }
+
+  public get lastImage(): string | null {
+    return this._pages.reduce<string | null>((image, page) => page.image ?? image, null)
   }
 
   public setImage(image: string | null): this {
@@ -64,6 +70,12 @@ export class PageBuilder {
     return this
   }
 
+  public setPoint(point: PagePoint | null): this {
+    this._point = point
+    this._isNewPage = true
+    return this
+  }
+
   public setMarker(isMarker: boolean): this {
     this._isMarker = isMarker
     this._isNewPage = true
@@ -102,6 +114,7 @@ export class PageBuilder {
     this._voice = null
     this._html = null
     this._htmlFile = null
+    this._point = null
     this._isMarker = false
     this._isNewPage = false
 
@@ -121,6 +134,7 @@ export class PageBuilder {
       voice: this._voice,
       html: this._html,
       htmlFile: this._htmlFile,
+      point: this._point,
       isMarker: this._isMarker,
     }))
     this.refresh()

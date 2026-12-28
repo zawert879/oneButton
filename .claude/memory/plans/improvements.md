@@ -1,6 +1,6 @@
 ---
 name: plans-improvements
-description: Бэклог SI Game — аудит 2026-09-18 закрыт полностью; открытые задачи — целостность паков, обложки, окно запуска, подпись
+description: Бэклог SI Game — аудит 2026-09-18 закрыт полностью; открытые задачи — обложки, окно запуска, подпись
 metadata:
   type: project
 ---
@@ -16,7 +16,9 @@ C1/C2/C6 (Docker-деплой) закрыты удалением деплоя п
 
 | Задача | Статус | Заметки |
 |---|---|---|
-| Целостность пака по `<files>` (SHA-256), статус в списке паков | open | Семантика хеша проверена на реальном паке, см. [[dev-siq-format]] |
+| Целостность пака по `<files>` (SHA-256), статус в списке паков | done 2026-12-28 | `utils/packIntegrity.ts`, `initial/PackIntegrityNote.tsx`, см. [[dev-siq-format]] |
+| Новое в SIQ 5 за 2026: точка на картинке, HTML-мини-игры, showmanComments, новые имена типов | done 2026-12-28 | Сверено с `VladimirKhil/SI` и `SIOnline`, проверено на `SIGameTestNew.siq` |
+| Остальные отличия от игры автора: вопросы «для всех», ×2 «без риска», `answerDuration`, несколько картинок на экране | idea | Пользователь пока не просил |
 | Обложка пака (`logo`) на заставке и миниатюры в списке паков | open | `GET /api/packs/logo?file=` |
 | Нативное окно запуска (Tauri 2) | in progress | `docs/LAUNCHER-PLAN.md` (контракт в конце), превью `docs/launcher-preview.html`. Решения 2026-09-19: в релизе только окно (DMG ×2 + установщик Windows), кнопка брандмауэра с UAC, ТВ — окно Chrome/Edge `--app` с автозвуком |
 | Метаданные exe (имя «SI Game» в запросе брандмауэра) | done 2026-09-19 | `scripts/package.js`: pkg-fetch → `resedit-cli` на копии базового Node → pkg с `PKG_NODE_PATH`; правило лаунчера переименовано в «SI Game server» |

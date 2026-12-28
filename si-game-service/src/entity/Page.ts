@@ -1,4 +1,4 @@
-import { type PageSnapshotType } from '../types'
+import { type PagePoint, type PageSnapshotType } from '../types'
 
 export class Page {
   private _text: string | null
@@ -8,6 +8,7 @@ export class Page {
   private _voice: string | null
   private _html: string | null
   private _htmlFile: string | null
+  private _point: PagePoint | null
   private _isMarker: boolean
 
   public get text(): string | null {
@@ -38,6 +39,10 @@ export class Page {
     return this._htmlFile
   }
 
+  public get point(): PagePoint | null {
+    return this._point
+  }
+
   public get isMarker(): boolean {
     return this._isMarker
   }
@@ -51,6 +56,7 @@ export class Page {
       voice: this.voice,
       html: this.html,
       htmlFile: this.htmlFile,
+      point: this.point,
       isMarker: this.isMarker,
     }
   }
@@ -63,6 +69,7 @@ export class Page {
     voice: string | null;
     html: string | null;
     htmlFile: string | null;
+    point: PagePoint | null;
     isMarker: boolean;
   }) {
     this._text = options.text
@@ -72,6 +79,7 @@ export class Page {
     this._voice = options.voice
     this._html = options.html
     this._htmlFile = options.htmlFile
+    this._point = options.point
     this._isMarker = options.isMarker
   }
 

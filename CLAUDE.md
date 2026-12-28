@@ -113,11 +113,17 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   zod-валидацию (`src/schema.ts`), проверку выбранной игры и ack.
 - **Admin-токен (opt-in).** При заданном `ADMIN_TOKEN` мутирующие события и `POST /api/upload`,
   `DELETE /api/packs` требуют токен (`socket.handshake.auth.token` / заголовок `x-admin-token`). Публичные:
-  getGames, getGame, selectGame, getPlayers, getSettings, keyPress, start/skip/stopKeySearch. Клиент берёт `?token=` из URL и хранит в localStorage.
+  getGames, getGame, selectGame, getPlayers, getSettings, keyPress, answerHtml, start/skip/stopKeySearch. Клиент берёт `?token=` из URL и хранит в localStorage.
 - **Домен.** `Game` один управляет потоком вопросов (open/close/pages) и явно обновляет `SiqPackage.currentQuestion`
   перед пушем экрана — никаких двух подписчиков на одно событие и `process.nextTick`. Экраны:
   Screensaver → ThemeList → RoundName → ThemeListInRound → Table → [QuestionPreparation] → Question → Table → Results.
   Снимок для reload и payload пушей строит `Game.getScreenData()`. `Question.isAvailable === true` — вопрос ещё не сыгран.
+- **HTML-страницы и мини-игры паков.** iframe всегда с непрозрачным origin (`sandbox="allow-scripts"`, без `allow-same-origin`):
+  код пака не видит наш localStorage с токеном, а сервер отказывает `Origin: null` во всём `/api`, кроме `/api/files`, и в socket.io
+  (`src/api/packPages.ts`) — не ослаблять. ТВ (`question/HtmlStage.tsx`) говорит со страницей по `postMessage` (`utils/htmlGame.ts`,
+  протокол `si:media-control` / `si:media-event` из SIOnline). В вопросе с `answerType` `client` клавиатуру получает первый в очереди,
+  результат уходит публичным `answerHtml`; сервер принимает его только от текущей страницы и первого в очереди. На пульте та же
+  страница идёт без звука и ничего не сообщает.
 - **Игроки.** Один `Roster` (`entity/Roster.ts`) на сервер, общий для всех `Game`: «Выход» и новый пак
   их не трогают. `utils/playersFile.ts` пишет каждое изменение в `PLAYERS_FILE` (по умолчанию `players.json` рядом с
   `PACKAGES_DIR`, запись через `.part` + rename) и читает при старте; нечитаемый файл откладывается в `players.json.broken`.
@@ -155,6 +161,9 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
   «Далее» — в строке действий под превью экрана (`components/admin/HostActions.tsx`: отвечающий, ✕/✓, кнопка с подписью
   следующего шага, клавиша PageDown); на телефоне — вертикальная прокрутка, таблица игроков всегда доступна. Полосу цены на ТВ
   (`player/QuestionScore.tsx`) не менять — пользователь доволен её размером.
+- **Экран ответа на ТВ.** Сервер шлёт `isAnswer` (страница с `isMarker` и все после неё). На таких страницах ТВ подсвечивает правильный
+  вариант (`question/AnswerOptions.tsx`), а под картинкой, видео или звуком подписывает первый правильный ответ (`utils/answer.ts`
+  `answerCaption`; не для вариантов, точки на картинке и если ответ уже есть в тексте страницы).
 - **Окно запуска.** `launcher/src-tauri` запускает сайдкар `onebutton-server` (pkg-сборка сервера) с `SIGAME_LAUNCHER=1` и
   `SIQ_DIR`/`PACKAGES_DIR` из `paths.rs`: macOS — `~/oneButton`, Windows и Linux — папка рядом с исполняемым файлом
   (если туда нельзя писать — `%LOCALAPPDATA%\oneButton` / `~/Library/Application Support/oneButton`); паки лежат в `<данные>/siq`,
@@ -169,7 +178,8 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
 - **Паки.** `.siq` в `SIQ_DIR`; при старте пака медиа распаковываются в `PACKAGES_DIR/run-<pid>-<uuid>/<gameId>/`
   (чистятся только каталоги завершённых запусков) и раздаются как `/api/files/<gameId>/<Images|Audio|Video>/<name>`
   с поддержкой HTTP Range (URL строит `utils/api.ts` `mediaUrl`). Поддерживаются SIQ 5
-  (`params`) и SIQ 4 (`scenario/atom`). Детали — `.claude/memory/dev/siq_format.md`.
+  (`params`) и SIQ 4 (`scenario/atom`), старые и новые имена типов. Файлы, нужные вопросам, проверяет
+  `GET /api/packs/integrity?file=` (по одному паку за раз, кэш по mtime/size), итог — в списке паков. Детали — `.claude/memory/dev/siq_format.md`.
 
 ### Новое socket-событие
 
@@ -198,7 +208,7 @@ Env сервера: `PORT`, `ADMIN_TOKEN` (opt-in защита управлен�
 - Обрывы соединения клиентом (EPIPE, ECONNRESET при перемотке медиа) Koa не печатает — `app.on('error')` в `src/app.ts`
   регистрируется до `app.callback()`, иначе Koa добавит свой обработчик со стеком.
 - XML-парсер работает с `parseTagValue: false`: тексты пака всегда строки.
-- Jest-тесты сервиса (403) собирают `.siq`-фикстуры на лету (`test/helpers`); конфиг читается при импорте, поэтому env
+- Jest-тесты сервиса (442) собирают `.siq`-фикстуры на лету (`test/helpers`); конфиг читается при импорте, поэтому env
   выставляется до `require` модулей приложения.
 - Порт: сервер проверяет его до `listen` (`src/portGuard.ts`); если `PORT` не задан и 4000 занят — `/api/health` чужого
   процесса, затем 4001–4010, затем любой свободный. Баннер печатает реальный порт и две ссылки: для ТВ и для ведущего.

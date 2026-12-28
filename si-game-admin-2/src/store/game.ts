@@ -126,6 +126,7 @@ const questionPageOf = (question: PayloadStartQuestion): PayloadQuestionPage => 
   nextPage: question.nextPage,
   pageIndex: question.pageIndex,
   pagesCount: question.pagesCount,
+  isAnswer: question.isAnswer,
 })
 
 const answeredByAfter = (state: GameData, update: EventUpdatePlayers): string | null => {
@@ -292,6 +293,9 @@ export const useGameStore = create<GameState>()((set) => ({
     screen: party ? Screen.Party : state.screen === Screen.Party ? Screen.Initial : state.screen,
   })),
 }))
+
+export const answeringPlayer = (state: GameState): PlayerView | null =>
+  state.screen === Screen.Question ? state.players.find(player => player.queue === 0) ?? null : null
 
 export const isFreshMedia = (media: MediaState | null): boolean => !media || (media.time === 0 && media.isPlaying)
 

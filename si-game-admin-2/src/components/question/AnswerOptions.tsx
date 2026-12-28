@@ -33,11 +33,26 @@ export const answerOptionsLayout = (options: AnswerOption[]) => {
   return { hasImages, columns, rows, longest };
 };
 
-export const AnswerOptions: FC<{ options: AnswerOption[]; style?: CSSProperties }> = ({ options, style }) => {
+type OptionState = "open" | "right" | "wrong";
+
+const PLATE: Record<OptionState, string> = {
+  open: "border-white/40 bg-blue-950/45",
+  right: "border-green-200 bg-green-600 ring-[0.6vmin] ring-green-400",
+  wrong: "border-white/40 bg-blue-950/45 opacity-40",
+};
+
+export const AnswerOptions: FC<{ options: AnswerOption[]; right?: Set<string>; style?: CSSProperties }> = ({ options, right, style }) => {
   const gameId = useGameStore(state => state.gameId);
   const gridRef = useRef<HTMLDivElement>(null);
   const { columns, rows } = answerOptionsLayout(options);
   useUniformFit(gridRef, OPTION_TEXT);
+
+  const stateOf = ({ variant }: AnswerOption): OptionState => {
+    if (!right?.size) {
+      return "open";
+    }
+    return right.has(variant) ? "right" : "wrong";
+  };
 
   return (
     <div
@@ -52,7 +67,7 @@ export const AnswerOptions: FC<{ options: AnswerOption[]; style?: CSSProperties 
       {options.map(option => (
         typeof option.answer !== "object"
           ? (
-            <div key={option.variant} className="min-w-0 min-h-0 flex rounded-xl border-2 border-white/40 bg-blue-950/45 overflow-hidden">
+            <div key={option.variant} className={`min-w-0 min-h-0 flex rounded-xl border-2 overflow-hidden ${PLATE[stateOf(option)]}`}>
               <div className="shrink-0 w-[min(8vh,5vw)] px-[0.4vmin] bg-yellow-300 text-blue-950 font-bold">
                 <FitText className="text-[length:min(6vh,3.6vw)]">{option.variant}</FitText>
               </div>
@@ -62,7 +77,7 @@ export const AnswerOptions: FC<{ options: AnswerOption[]; style?: CSSProperties 
             </div>
           )
           : (
-            <div key={option.variant} className="relative min-w-0 min-h-0 rounded-xl border-2 border-white/40 bg-blue-950/45 overflow-hidden">
+            <div key={option.variant} className={`relative min-w-0 min-h-0 rounded-xl border-2 overflow-hidden ${PLATE[stateOf(option)]}`}>
               <picture className="block w-full h-full">
                 <img
                   src={mediaUrl(gameId, "Images", option.answer["#text"])}

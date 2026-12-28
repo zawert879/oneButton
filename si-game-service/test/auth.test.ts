@@ -17,6 +17,7 @@ const publicEvents: string[] = [
   Event.StartKeySearch,
   Event.SkipKeySearch,
   Event.StopKeySearch,
+  Event.AnswerHtml,
   Event.FinishPartyGame,
   Event.ClaimPartyStage,
 ]

@@ -325,8 +325,11 @@ describe('Question: type mapping', () => {
     ['secretPublicPrice', QuestionType.SECRET_PUBLIC_PRICE],
     ['secretNoQuestion', QuestionType.SECRET_NO_QUESTION],
     ['noRisk', QuestionType.NO_RISC],
+    ['forYourself', QuestionType.NO_RISC],
     ['simple', QuestionType.DEFAULT],
+    ['withButton', QuestionType.DEFAULT],
     ['unknownType', QuestionType.DEFAULT],
+    ['constructor', QuestionType.DEFAULT],
   ])('SIQ 5 type="%s" → %s', (type, expected) => {
     const question = parseQuestion(`<question price="100" type="${type}"><params><param name="question" type="content"><item>q</item></param></params></question>`)
     expect(question.type).toBe(expected)
@@ -435,6 +438,112 @@ describe('Question: SIQ 5 params', () => {
       <param name="answer" type="content"><item>a</item><item placement="replic">Пояснение</item></param>
     </params><right><answer>a</answer></right></question>`)
     expect(trailing.pages).toEqual([page({ text: 'q' }), page({ isMarker: true, text: 'a' }), page({ replic: 'Пояснение' })])
+  })
+})
+
+describe('Question: a point on the picture', () => {
+  const pointQuestion = (options: { right?: string; deviation?: string; content?: string; answer?: string } = {}) => {
+    const { right = '0.46,0.7,1.33', deviation = '0.05', answer = '' } = options
+    const content = options.content ?? '<item waitForFinish="False">Найдите лодку</item><item type="image" isRef="True">boat.png</item>'
+    return parseQuestion(`<question price="300"><params>
+      <param name="question" type="content">${content}</param>
+      <param name="answerType">point</param>
+      <param name="answerDeviation">${deviation}</param>
+      ${answer}
+    </params><right><answer>${right}</answer></right></question>`)
+  }
+
+  test('the answer page is the picture of the question with the point on it', () => {
+    const point = { x: 0.46, y: 0.7, radius: 0.05 }
+    const question = pointQuestion()
+    expect(question.answerType).toBe(QuestionAnswerType.Point)
+    expect(question.answerPoint).toEqual({ image: 'boat.png', ...point })
+    expect(question.pages).toStrictEqual([
+      page({ text: 'Найдите лодку', image: 'boat.png' }),
+      page({ isMarker: true, image: 'boat.png', point }),
+    ])
+  })
+
+  test('the answer content of the pack follows the point; the last picture of the question is used', () => {
+    const question = pointQuestion({
+      content: '<item type="image" isRef="True">first.png</item><item type="image" isRef="True">second.png</item><item>Где?</item>',
+      answer: '<param name="answer" type="content"><item>Вот она</item><item type="image" isRef="True">big.png</item></param>',
+    })
+    expect(question.pages?.slice(3)).toStrictEqual([
+      page({ isMarker: true, image: 'second.png', point: { x: 0.46, y: 0.7, radius: 0.05 } }),
+      page({ text: 'Вот она' }),
+      page({ image: 'big.png' }),
+    ])
+  })
+
+  test.each([
+    ['0.5, 0.25', '', { x: 0.5, y: 0.25, radius: 0.02 }],
+    ['0,1', '0', { x: 0, y: 1, radius: 0.02 }],
+    ['0.5,0.5,1.5', '7', { x: 0.5, y: 0.5, radius: 1 }],
+    ['0.5,0.5,1.5', 'много', { x: 0.5, y: 0.5, radius: 0.02 }],
+  ])('"%s" with the deviation "%s"', (right, deviation, expected) => {
+    expect(pointQuestion({ right, deviation }).answerPoint).toEqual({ image: 'boat.png', ...expected })
+  })
+
+  test.each(['', 'лодка', '0.5', '0.5,2', '-0.1,0.5', '1,2,3,4', '0.5,'])('"%s" is not a point: the answer stays a text', right => {
+    const question = pointQuestion({ right })
+    expect(question.answerType).toBe(QuestionAnswerType.DEFAULT)
+    expect(question.answerPoint).toBeNull()
+    expect(question.pages?.[1]).toStrictEqual(page({ isMarker: true, text: right === '' ? null : right }))
+  })
+
+  test('without a picture there is nothing to put the point on', () => {
+    const question = pointQuestion({ content: '<item>Где?</item>' })
+    expect(question.answerPoint).toBeNull()
+    expect(question.pages).toStrictEqual([page({ text: 'Где?' }), page({ isMarker: true, text: '0.46,0.7,1.33' })])
+  })
+})
+
+describe('Question: an HTML mini-game (answerType "client")', () => {
+  const clientQuestion = (right: string, answer = '') => parseQuestion(`<question price="300" type="forAll"><params>
+    <param name="question" type="content"><item>Найди выход</item><item type="html" isRef="True" duration="00:00:01">maze.html</item></param>
+    <param name="answerType">client</param>${answer}
+  </params><right>${right}</right></question>`)
+
+  test('no empty answer page after the game', () => {
+    const question = clientQuestion('<answer />')
+    expect(question.answerType).toBe(QuestionAnswerType.Client)
+    expect(question.pages).toStrictEqual([page({ text: 'Найди выход' }), page({ htmlFile: 'maze.html' })])
+    expect(question.hasHtmlPage).toBe(false)
+    question.goToNextPage()
+    expect(question.hasHtmlPage).toBe(true)
+    expect(question.goToAnswer()).toBe(false)
+  })
+
+  test('an answer given in the pack is still shown', () => {
+    expect(clientQuestion('<answer>Направо</answer>').pages?.[2]).toStrictEqual(page({ isMarker: true, text: 'Направо' }))
+    expect(clientQuestion('<answer />', '<param name="answer" type="content"><item type="image" isRef="True">map.png</item></param>').pages?.[2])
+      .toStrictEqual(page({ isMarker: true, image: 'map.png' }))
+  })
+})
+
+describe('Question: isAnswerPage', () => {
+  test('every page of the answer, not only the first one', () => {
+    const question = parseQuestion(`<question price="1"><params>
+      <param name="question" type="content"><item>q1</item><item>q2</item></param>
+      <param name="answer" type="content"><item type="image" isRef="True">a.png</item><item type="image" isRef="True">b.png</item></param>
+    </params><right><answer>a</answer></right></question>`)
+    const seen = [question.isAnswerPage]
+    while (question.goToNextPage()) {
+      seen.push(question.isAnswerPage)
+    }
+
+    expect(seen).toEqual([false, false, true, true])
+  })
+})
+
+describe('Question: comments', () => {
+  test('comments and showmanComments are separate', () => {
+    const withInfo = (info: string) => parseQuestion(`<question price="1">${info}<params><param name="question" type="content"><item>q</item></param></params></question>`)
+    expect(withInfo('<info><comments>Всем</comments><showmanComments>Только ведущему</showmanComments></info>'))
+      .toMatchObject({ comments: 'Всем', showmanComments: 'Только ведущему' })
+    expect(withInfo('<info><showmanComments>007</showmanComments></info>')).toMatchObject({ comments: null, showmanComments: '007' })
+    expect(withInfo('')).toMatchObject({ comments: null, showmanComments: null })
   })
 })
 
