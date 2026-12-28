@@ -92,8 +92,9 @@ pub fn open_admin(app: AppHandle, launcher: State<'_, Launcher>) -> CommandResul
 
 #[tauri::command]
 pub fn open_tv(app: AppHandle, launcher: State<'_, Launcher>) -> CommandResult<()> {
-    let port = ready_port(&launcher.snapshot())?;
-    let url = urls::player(urls::LOCAL_HOST, port);
+    let state = launcher.snapshot();
+    let port = ready_port(&state)?;
+    let url = urls::player(urls::LOCAL_HOST, port, state.selected_address.as_deref());
     let found = browser::find();
     launcher.update(&app, |state| {
         state.tv_browser = found.as_ref().map(|browser| browser.name.to_string());

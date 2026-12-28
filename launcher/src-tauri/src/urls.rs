@@ -19,8 +19,13 @@ pub fn admin(host: &str, port: u16, token: Option<&str>) -> String {
     url
 }
 
-pub fn player(host: &str, port: u16) -> String {
-    format!("{}/player/", base(host, port))
+pub fn player(host: &str, port: u16, shown_host: Option<&str>) -> String {
+    let mut url = format!("{}/player/", base(host, port));
+    if let Some(shown_host) = shown_host {
+        url.push_str("?host=");
+        url.push_str(&encode_component(shown_host));
+    }
+    url
 }
 
 pub fn encode_component(value: &str) -> String {
@@ -53,7 +58,17 @@ mod tests {
             admin(LOCAL_HOST, 4000, Some("")),
             "http://127.0.0.1:4000/admin/"
         );
-        assert_eq!(player(LOCAL_HOST, 4002), "http://127.0.0.1:4002/player/");
-        assert_eq!(player("fe80::1", 4000), "http://[fe80::1]:4000/player/");
+        assert_eq!(
+            player(LOCAL_HOST, 4002, None),
+            "http://127.0.0.1:4002/player/"
+        );
+        assert_eq!(
+            player(LOCAL_HOST, 4000, Some("192.168.1.5")),
+            "http://127.0.0.1:4000/player/?host=192.168.1.5"
+        );
+        assert_eq!(
+            player("fe80::1", 4000, None),
+            "http://[fe80::1]:4000/player/"
+        );
     }
 }

@@ -1,6 +1,7 @@
 import { FC, useEffect, useState } from "react"
 import { Button, QRCode } from "antd"
 import { FullscreenButton } from "@/components/FullscreenButton"
+import { useShareOrigin } from "@/hooks/useShareOrigin"
 import { FunPage } from "./FunPage"
 import { PartyArt, QuizArt } from "./ModeArt"
 
@@ -29,13 +30,18 @@ const useQrSize = () => {
 
 export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
   const size = useQrSize()
+  const { status, origin } = useShareOrigin()
 
   return (
     <FunPage className="tv">
       <main className="tv-start">
         <section>
           <h1>Во что играем?</h1>
-          <p>Ведущий наводит телефон на код и выбирает игру</p>
+          <p>
+            {status === 'offline'
+              ? 'Компьютер не подключён к сети. Подключите его к Wi-Fi, и здесь появится код для ведущего'
+              : 'Ведущий наводит телефон на код и выбирает игру'}
+          </p>
           <div className="tv-modes">
             <figure className="mode">
               <QuizArt />
@@ -51,10 +57,11 @@ export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
             <FullscreenButton />
           </div>
         </section>
-        {size > 0 && (
+        {size > 0 && status !== 'offline' && (
           <div className="tv-qr" style={{ padding: Math.round(size * QR_QUIET_ZONE) }}>
             <QRCode
-              value={`${window.location.origin}${adminPath}`}
+              value={`${origin ?? window.location.origin}${adminPath}`}
+              status={origin ? 'active' : 'loading'}
               color="#000000"
               bgColor="#ffffff"
               bordered={false}

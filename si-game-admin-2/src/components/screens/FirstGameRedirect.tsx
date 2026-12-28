@@ -16,7 +16,8 @@ export const FirstGameRedirect: FC<{ route: RouteName }> = ({ route }) => {
     try {
       const games = await client.getGames()
       if (games.length > 0) {
-        await Router.replace(`/${route}/${encodeURIComponent(games[0].gameId)}`)
+        const search = route === 'player' ? window.location.search : ''
+        await Router.replace(`/${route}/${encodeURIComponent(games[0].gameId)}${search}`)
       } else {
         setState({ status: 'empty' })
       }

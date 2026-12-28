@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { getLanCandidates } from '../src/startupBanner'
 import { deletePack, listPacks, startServer, type TestServer, upload, waitUntil } from './helpers/server'
 import { makeTempDir, noContentEntries, packageXml, PNG, siq4Entries, siq5Entries, zipBuffer } from './helpers/fixtures'
 
@@ -50,6 +51,15 @@ describe('REST API', () => {
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual({ app: 'sigame', version: packageJson.version })
     expect((await fetch(`${server.base}/api/health`, { method: 'POST' })).status).toBe(405)
+  })
+
+  test('GET /api/addresses lists the addresses for other devices, never the loopback one', async () => {
+    const response = await fetch(`${server.base}/api/addresses`)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    const addresses = await response.json() as string[]
+    expect(addresses).toEqual(getLanCandidates().map(({ address }) => address))
+    expect(addresses).not.toContain('127.0.0.1')
   })
 
   test('GET /api/fatal is a 404 and the server keeps running', async () => {
