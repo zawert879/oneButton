@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { CREW_STARS, PartyMode } from './data'
 import type {
   RequestAddPlayer,
   RequestAnswerHtml,
@@ -6,8 +7,10 @@ import type {
   RequestFinishPartyGame,
   RequestGetGame,
   RequestKeyPress,
+  RequestLinkPartyButton,
   RequestLosePlayer,
   RequestNewGame,
+  RequestOpenParty,
   RequestPartyGames,
   RequestRemovePlayer,
   RequestSelectGame,
@@ -16,6 +19,7 @@ import type {
   RequestSelectQuestion,
   RequestSetLosePlayer,
   RequestSetPartyBots,
+  RequestSetPartyHands,
   RequestSetScoreBig,
   RequestSetScoreLittle,
   RequestSetScorePlayer,
@@ -64,16 +68,19 @@ export const requestSetScorePlayer: z.ZodType<RequestSetScorePlayer> = z.object(
 export const requestSetWinPlayer: z.ZodType<RequestSetWinPlayer> = z.object({ playerId: id, value: finiteNumber })
 export const requestSetLosePlayer: z.ZodType<RequestSetLosePlayer> = z.object({ playerId: id, value: finiteNumber })
 
-export const requestPartyGames: z.ZodType<RequestPartyGames> = z.object({
-  games: z.array(z.string().regex(/^[a-z]{1,30}$/)).max(100),
-})
+const partyGames = z.array(z.string().regex(/^[a-z]{1,30}$/)).max(100)
+export const requestPartyGames: z.ZodType<RequestPartyGames> = z.object({ games: partyGames })
+export const requestOpenParty: z.ZodType<RequestOpenParty> = z.object({ games: partyGames, mode: z.nativeEnum(PartyMode).optional() })
+export const requestSetPartyHands: z.ZodType<RequestSetPartyHands> = z.object({ count: z.number().int().min(1).max(2) })
 export const requestSetPartyBots: z.ZodType<RequestSetPartyBots> = z.object({ count: z.number().int().min(0).max(PARTY_SEATS) })
 export const requestFinishPartyGame: z.ZodType<RequestFinishPartyGame> = z.object({
   stageId: id,
   step: z.number().int(),
   places: z.array(z.array(id).max(PARTY_SEATS)).max(PARTY_SEATS),
   notes: z.record(id, z.string().max(200)),
+  team: z.object({ stars: z.number().int().min(0).max(CREW_STARS), note: z.string().max(200) }).optional(),
 })
+export const requestLinkPartyButton: z.ZodType<RequestLinkPartyButton> = z.object({ code: keyboardKey, nextCode: keyboardKey })
 export const requestClaimPartyStage: z.ZodType<RequestClaimPartyStage> = z.object({ stageId: id, force: z.boolean().optional() })
 
 export const requestSetScoreValue: z.ZodType<RequestSetScoreValue> = z.object({ value: finiteNumber })

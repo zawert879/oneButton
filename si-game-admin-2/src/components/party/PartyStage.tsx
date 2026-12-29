@@ -62,6 +62,9 @@ export const PartyStage: FC = () => {
       }
       party = createParty(root, {
         onPress: code => client.keyPress(code, code),
+        onLink: (code, nextCode) => {
+          client.linkPartyButton(code, nextCode).catch(error => console.warn(error))
+        },
         onClaim: () => claim(true),
         onFinish: result => {
           client.finishPartyGame(result).catch(error => {

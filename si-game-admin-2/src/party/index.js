@@ -1,21 +1,31 @@
+import { PartyMode } from '@/data'
 import { keyLabel } from '@/utils/keys'
 import { drawPreview, gameById } from './catalog'
 import { face, fit, rr, txt } from './core/draw'
 import { bindInput, press, release, setNow } from './core/input'
 import { clamp, rank, rnd } from './core/math'
-import { P, clearPlayer } from './core/players'
+import { P, clearPlayer, mainOf } from './core/players'
 import { allowSound, getMute, setMute, snd, tune } from './core/sound'
 import { COL, GRN, H, INK, PAPER, RED, TAU, W, calm } from './core/theme'
+import { planOf } from './crew/kit'
+import { labelOf } from './crew/roles'
+import { crewFinal, crewIntro, crewResult } from './crew/views'
 import { loadFonts } from './fonts'
 import { MARKUP, cellMarkup } from './markup'
 import { betView, gameName, gamesList, gamesTitle, introView, mirrorView, resultView } from './views'
 
 const TITLE = 'Одна кнопка'
+const CREW_TITLE = 'Вместе'
+const LEAD = 'Нажми свою кнопку, и твой персонаж проснётся. На клавиатуре это клавиши от A до L.'
+const CREW_LEAD =
+  'Нажми свою кнопку, и твой персонаж проснётся. Можно взять две: зажми свою и нажми свободную. Обе будут управлять одним героем.'
 const LABEL_LENGTH = 14
 const NOTE_LENGTH = 200
 const BET_SECONDS = 20
 const LAST_SECONDS = 5
 const FINISH_PAUSE = 1.5
+const CREW_PAUSE = 2.8
+const LINK_HOLD = 600
 const MODIFIER_CODE = /^(Alt|Control|Meta|Shift)/
 
 const shorten = name => (name.length > LABEL_LENGTH ? `${name.slice(0, LABEL_LENGTH - 1)}…` : name)
@@ -44,6 +54,14 @@ export const createParty = (root, options) => {
   let confetti = []
   let podium = []
   let countdown = 0
+  let plan = null
+  let needText = ''
+  let introSeats = ''
+  const downAt = P.map(() => 0)
+
+  const isCrew = () => state.mode === PartyMode.Crew
+
+  const seedOf = () => [...(state.current ?? '')].reduce((sum, char) => sum * 31 + char.charCodeAt(0), state.played.length) % 1e6
 
   const cells = P.map((_, i) => {
     const element = document.createElement('div')
@@ -65,12 +83,13 @@ export const createParty = (root, options) => {
       canvas: button.firstChild,
       key: element.querySelector('kbd'),
       name: element.querySelector('.nm'),
+      role: element.querySelector('.rl'),
       score: element.querySelector('.sc'),
       drawn: '',
     }
   })
 
-  const paintFace = (element, p) => face(fit(element, 100, 100), 50, 46, 44, p)
+  const paintFace = (element, p) => face(fit(element, 100, 100), 50, 46, 44, mainOf(p))
 
   const paint = () => {
     root.querySelectorAll('canvas[data-game]').forEach(element => drawPreview(element, element.dataset.game))
@@ -90,15 +109,17 @@ export const createParty = (root, options) => {
   }
 
   const applySeats = () => {
+    root.classList.toggle('crew', isCrew())
     state.seats.forEach((seat, i) => {
       const p = P[i]
-      if (p.id !== (seat?.id ?? null)) clearPlayer(p)
+      if (p.id !== (seat?.id ?? null) || p.second !== (seat?.isSecond ?? false)) clearPlayer(p)
       if (seat) {
         Object.assign(p, {
           id: seat.id,
           code: seat.code,
           on: true,
           bot: seat.isBot,
+          second: seat.isSecond,
           name: shorten(seat.name),
           score: seat.score,
         })
@@ -106,12 +127,15 @@ export const createParty = (root, options) => {
       const cell = cells[i]
       cell.element.classList.toggle('off', !p.on)
       cell.element.classList.toggle('bot', p.bot)
+      cell.element.classList.toggle('second', p.second)
       cell.key.textContent = p.bot ? 'бот' : keyLabel(p.code)
       cell.name.textContent = p.name
-      cell.score.textContent = `${p.name}: ${p.score}`
+      cell.score.textContent = isCrew() ? p.name : `${p.name}: ${p.score}`
       cell.drawn = ''
     })
   }
+
+  const titleOf = () => (isCrew() ? CREW_TITLE : TITLE)
 
   const show = (name, title, html = '') => {
     const isLobby = name === 'lobby'
@@ -130,16 +154,19 @@ export const createParty = (root, options) => {
   }
 
   const renderLobby = () => {
-    const count = P.filter(p => p.on).length
+    const count = P.filter(p => p.on && !p.second).length
     const { queue, extraPlayers } = state
+    $('title').textContent = titleOf()
+    $('lead').textContent = isCrew() ? CREW_LEAD : LEAD
     $('count').textContent = gamesTitle(queue.length)
     $('games').innerHTML = gamesList(queue)
-    $('need').textContent =
+    needText =
       count < 2
         ? 'Нужны хотя бы двое'
         : extraPlayers > 0
           ? `Места хватает на ${P.length} игроков, остальные (${extraPlayers}) пропускают`
           : 'Все в сборе? Ведущий запускает игры с пульта.'
+    $('need').textContent = needText
     paint()
   }
 
@@ -178,11 +205,11 @@ export const createParty = (root, options) => {
     applySeats()
     game = gameById(state.current)
     if (!game) {
-      sendReport({ step: state.step, places: [], notes: {} })
+      sendReport({ step: state.step, places: [], notes: {}, ...(isCrew() && { team: { stars: 1, note: '' } }) })
       return
     }
     const players = P.filter(p => p.on)
-    round = game.make(players)
+    round = game.make(players, seedOf())
     playing = new Set(players)
     countdown = 0
     show('count', game.name)
@@ -198,6 +225,11 @@ export const createParty = (root, options) => {
       if (p.bot) release(p.i)
     })
     scene = 'done'
+    if (isCrew()) {
+      const { stars, note } = round.over
+      sendReport({ step: state.step, places: [], notes: {}, team: { stars, note: note.slice(0, NOTE_LENGTH) } })
+      return
+    }
     sendReport({
       step: state.step,
       places: round.over.map(group => group.map(p => p.id)),
@@ -206,12 +238,13 @@ export const createParty = (root, options) => {
   }
 
   const showFinal = () => {
-    show('final', 'Награждение')
-    podium = rank(
+    const isTeam = isCrew()
+    show('final', isTeam ? CREW_TITLE : 'Награждение', isTeam ? crewFinal(state) : '')
+    podium = isTeam ? [] : rank(
       P.filter(p => p.on),
       p => p.score,
     ).slice(0, 3)
-    confetti = calm
+    confetti = calm || state.crew?.lives === 0
       ? []
       : Array.from({ length: 120 }, (_, k) => ({
           x: rnd(0, W),
@@ -224,21 +257,43 @@ export const createParty = (root, options) => {
     tune()
   }
 
+  const openIntro = () => {
+    const players = P.filter(p => p.on)
+    round = null
+    if (!isCrew() || !gameById(state.current)) {
+      show('intro', TITLE, introView(state))
+      return
+    }
+    const found = planOf(gameById(state.current), players, seedOf())
+    plan = found.plan
+    show('intro', CREW_TITLE, crewIntro(state, found))
+  }
+
   const phases = {
     lobby: {
       open() {
-        show('lobby', TITLE)
+        show('lobby', titleOf())
         renderLobby()
       },
       update: renderLobby,
     },
     intro: {
-      open: () => show('intro', TITLE, introView(state)),
+      open() {
+        introSeats = state.seats.map(seat => seat?.id).join()
+        openIntro()
+      },
+      update() {
+        const seats = state.seats.map(seat => seat?.id).join()
+        if (isCrew() && seats !== introSeats) openIntro()
+        introSeats = seats
+      },
     },
     result: {
       open() {
-        show('result', 'Итоги', resultView(state))
-        tune()
+        plan = null
+        round = null
+        show('result', isCrew() ? CREW_TITLE : 'Итоги', isCrew() ? crewResult(state) : resultView(state))
+        if (!isCrew() || state.crew.results.at(-1)?.stars > 0) tune()
       },
     },
     bet: {
@@ -264,17 +319,41 @@ export const createParty = (root, options) => {
     }
   }
 
+  const holderAt = (at, except) => {
+    const held = P.filter(p => p !== except && p.down && p.on && !p.bot && !p.second && at - downAt[p.i] >= LINK_HOLD)
+    return held.length === 1 ? held[0] : null
+  }
+
+  const updateNeed = timestamp => {
+    const holder = isCrew() ? holderAt(timestamp, null) : null
+    const text = holder ? `${holder.name}, теперь нажми вторую кнопку` : needText
+    if ($('need').textContent !== text) $('need').textContent = text
+  }
+
+  const labelFor = p => {
+    if (!isCrew() || !p.on) return ''
+    if (round) return round.label(p)
+    return plan ? labelOf(plan, p) : ''
+  }
+
   bindInput({
     press(i, at) {
       const p = P[i]
       if (p.down) return
       p.down = true
+      downAt[i] = at
       if (scene === 'play') {
         if (playing.has(p) && !round.over) round.press(p, at)
         return
       }
       if (scene === 'count' || scene === 'done' || scene === 'final') return
       if (owner === 'other') options.onClaim()
+      const holder = scene === 'lobby' && isCrew() ? holderAt(at, p) : null
+      if (holder && (!p.on || p.bot || p.id === holder.id)) {
+        snd(660, 0.2, 'triangle', 0.14, 990)
+        options.onLink(holder.code, p.code)
+        return
+      }
       if (scene === 'lobby') snd(300 + i * 45, 0.14, 'triangle', 0.14, 420 + i * 60)
       else if (p.on) snd(420 + i * 30, 0.1)
       options.onPress(p.code)
@@ -291,7 +370,7 @@ export const createParty = (root, options) => {
     const centers = [800, 470, 1130]
     const heights = [360, 250, 180]
     const colors = ['#ffe88a', '#e9ecf2', '#f0b98a']
-    txt(c, 'Победители вечера', 800, 60, 64)
+    if (!isCrew()) txt(c, 'Победители вечера', 800, 60, 64)
     podium.forEach((group, k) => {
       const x = centers[k]
       const y = 840 - heights[k]
@@ -325,6 +404,8 @@ export const createParty = (root, options) => {
     const isPlay = scene === 'play' || scene === 'done'
     P.forEach((p, i) => {
       const cell = cells[i]
+      const label = scene === 'lobby' ? '' : labelFor(p)
+      if (cell.role.textContent !== label) cell.role.textContent = label
       const isDead = isPlay && playing.has(p) && round.dead?.(p)
       const isReady = p.on && state.ready.includes(p.id)
       const width = cell.canvas.clientWidth
@@ -332,7 +413,7 @@ export const createParty = (root, options) => {
       if (look === cell.drawn || !width) return
       cell.drawn = look
       const c = fit(cell.canvas, 100, 100)
-      face(c, 50, 46, 44, p, { sleep: !p.on, down: p.down, dead: isDead })
+      face(c, 50, 46, 44, mainOf(p), { sleep: !p.on, down: p.down, dead: isDead })
       if (!isReady) return
       c.fillStyle = GRN
       c.beginPath()
@@ -368,7 +449,7 @@ export const createParty = (root, options) => {
     round.update(dt)
     if (!round.over) return
     if (!wasOver) time = 0
-    if (time > FINISH_PAUSE && scene === 'play') finishGame()
+    if (time > (isCrew() ? CREW_PAUSE : FINISH_PAUSE) && scene === 'play') finishGame()
   }
 
   const update = timestamp => {
@@ -392,6 +473,7 @@ export const createParty = (root, options) => {
       }
     }
     if (scene === 'bet') updateClock()
+    if (scene === 'lobby') updateNeed(timestamp)
     if (scene === 'play' || scene === 'done') updateRound(dt)
     if (scene === 'final') {
       for (const piece of confetti) {

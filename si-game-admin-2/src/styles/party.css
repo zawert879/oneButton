@@ -606,7 +606,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .party .heroes canvas {
+  .party .heroes canvas,
+  .party .crew-out .stars svg.on {
     animation: none;
   }
 }
@@ -668,6 +669,298 @@
   flex: 1 1 160px;
 }
 
+.party .pl .rl {
+  display: none;
+}
+
+.party .pl.second::after {
+  content: '2-я';
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.party.crew.play .pl {
+  flex-basis: 128px;
+}
+
+.party.crew.play .pl.second::after {
+  display: none;
+}
+
+.party.crew.play .pl .sc {
+  font-size: 13px;
+  font-weight: 500;
+  color: #fffc;
+}
+
+.party.crew.play .pl .rl {
+  display: grid;
+  place-items: center;
+  min-height: 2.3em;
+  color: #ffd84a;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.party.crew.play .pl .rl:empty {
+  display: none;
+}
+
+.party .stars,
+.party .lives {
+  display: inline-flex;
+  gap: 0.14em;
+  vertical-align: middle;
+}
+
+.party .stars svg,
+.party .lives svg {
+  width: 1.3em;
+  height: 1.3em;
+  overflow: visible;
+  fill: #d9d5e4;
+  stroke: #0000;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.party .stars svg.on {
+  fill: #ffd21f;
+  stroke: var(--ink);
+}
+
+.party .lives svg.on {
+  fill: var(--red);
+}
+
+.party .card.crew-in {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 10px clamp(16px, 2.4vw, 32px);
+  align-items: center;
+  width: min(1240px, 100%);
+  padding: clamp(14px, 1.8vw, 26px);
+  text-align: left;
+}
+
+.party .crew-in canvas.pic {
+  width: min(100%, 46vh);
+  margin: 0 0 10px;
+}
+
+.party .crew-in h2 {
+  font-size: clamp(26px, 3vw, 42px);
+}
+
+.party .crew-in .eyebrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 6px;
+}
+
+.party .crew-in p {
+  max-width: none;
+  margin: 8px 0 0;
+  font-size: clamp(16px, 1.5vw, 20px);
+  line-height: 1.3;
+}
+
+.party .crew-in li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 5fr) minmax(0, 6fr);
+  gap: 12px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 2px solid #1d1a2618;
+}
+
+.party .crew-in li:last-child {
+  border: 0;
+}
+
+.party .crew-in li canvas {
+  width: 52px;
+  height: 52px;
+}
+
+.party .crew-in li b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.party .crew-in li div span {
+  font-size: 15px;
+}
+
+.party .crew-in li p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.party .crew-in li p span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.party .crew-in kbd {
+  flex: none;
+  min-width: 28px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 15px/1.2 Rubik,
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.party .crew-in .tight {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.party .crew-in .tight li {
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 2px 8px;
+}
+
+.party .crew-in .tight li:nth-last-child(2):nth-child(odd) {
+  border: 0;
+}
+
+.party .crew-in .tight li canvas {
+  width: 34px;
+  height: 34px;
+}
+
+.party .crew-in .tight li b {
+  font-size: 16px;
+}
+
+.party .crew-in .tight li div span {
+  font-size: 13px;
+}
+
+.party .crew-in .tight li p {
+  font-size: 14px;
+}
+
+.party .crew-in .tight li p span {
+  gap: 6px;
+}
+
+.party .crew-in .auto {
+  font-size: 15px;
+}
+
+.party .crew-in > .hint {
+  grid-column: 1 / -1;
+  max-width: none;
+  text-align: center;
+  font-weight: 700;
+}
+
+.party .crew-out {
+  width: min(760px, 100%);
+}
+
+.party .crew-out .stars {
+  margin: 6px 0 10px;
+  font-size: clamp(52px, 11vh, 96px);
+}
+
+.party .crew-out .stars svg {
+  stroke-width: 1;
+}
+
+.party .crew-out .stars svg.on {
+  animation: party-hero 0.45s ease-out both;
+  animation-delay: calc(var(--k) * 0.18s);
+}
+
+.party .crew-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 14px 0 0;
+  font-size: clamp(18px, 1.8vw, 24px);
+}
+
+.party .crew-line .lives {
+  font-size: 1.4em;
+}
+
+.party .crew-out .lost {
+  width: fit-content;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+}
+
+.party .card.crew-out,
+.party .card.crew-end {
+  padding-block: clamp(12px, 1.6vw, 24px);
+}
+
+.party .crew-end .heroes {
+  flex-wrap: nowrap;
+}
+
+.party .crew-end .heroes canvas {
+  width: 100px;
+  flex: 0 1 100px;
+}
+
+.party .crew-end ol {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.party .crew-end li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding-bottom: 8px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #1d1a2612;
+  font-size: 17px;
+  line-height: 1.15;
+}
+
+.party .card.crew-end li .pic {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+
 @media (min-width: 1700px) and (min-height: 900px) {
   .party header,
   .party main,
@@ -692,6 +985,7 @@
 
 @media (max-width: 700px) {
   .party .card.in,
+  .party .card.crew-in,
   .party .sum {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -707,8 +1001,24 @@
   .party:not(.play) #party-box {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .party #party-games {
+  .party #party-games,
+  .party .crew-end ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .party .crew-in .tight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party.crew.play #party-box {
+    flex-wrap: wrap;
+  }
+  .party.crew.play .pl {
+    flex: 0 1 calc(16.6% - 4px);
+  }
+  .party.crew.play .pl .btn {
+    width: min(100%, 46px);
+  }
+  .party.crew.play .pl .rl {
+    font-size: 10px;
   }
   .party .bets ol {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

@@ -1,4 +1,4 @@
-import { Event, SystemEvent } from '../data'
+import { Event, PartyMode, SystemEvent } from '../data'
 import { DEFAULT_REQUEST_TIMEOUT, Socket } from './Socket'
 import { ClientErrorCode, RequestError } from './errors'
 import type {
@@ -269,8 +269,8 @@ export class Client {
     await this.request<ResponseVoid>({ type: Event.ResetPlayers, payload: {} })
   }
 
-  async openParty(games: string[]): Promise<void> {
-    await this.request<ResponseVoid>({ type: Event.OpenParty, payload: { games } })
+  async openParty(games: string[], mode = PartyMode.Solo): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.OpenParty, payload: { games, mode } })
   }
 
   async closeParty(): Promise<void> {
@@ -283,6 +283,14 @@ export class Client {
 
   async setPartyBots(count: number): Promise<void> {
     await this.request<ResponseVoid>({ type: Event.SetPartyBots, payload: { count } })
+  }
+
+  async setPartyHands(count: number): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.SetPartyHands, payload: { count } })
+  }
+
+  async linkPartyButton(code: string, nextCode: string): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.LinkPartyButton, payload: { code, nextCode } })
   }
 
   async skipPartyGame(): Promise<void> {

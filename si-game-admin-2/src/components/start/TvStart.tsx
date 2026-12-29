@@ -6,7 +6,7 @@ import { useShareOrigin } from "@/hooks/useShareOrigin"
 import { useGameStore } from "@/store/game"
 import { FunPage } from "./FunPage"
 import { Logo } from "./Logo"
-import { PartyArt, QuizArt } from "./ModeArt"
+import { CrewArt, PartyArt, QuizArt } from "./ModeArt"
 
 const QR_QUIET_ZONE = 0.12
 const QR_FRAME = 1 + 2 * QR_QUIET_ZONE
@@ -55,6 +55,10 @@ export const TvStart: FC<{ adminPath: string }> = ({ adminPath }) => {
             <figure className="mode">
               <PartyArt />
               <figcaption>Одна кнопка</figcaption>
+            </figure>
+            <figure className="mode">
+              <CrewArt />
+              <figcaption>Вместе</figcaption>
             </figure>
           </div>
           <div className="tv-buttons">

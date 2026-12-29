@@ -246,8 +246,8 @@ export class Controller {
         game.stopKeySearch()
       }, isPublic)],
 
-      [Event.OpenParty, this.gameRequest(Schema.requestPartyGames, ({ games }, game) => {
-        game.openParty(games)
+      [Event.OpenParty, this.gameRequest(Schema.requestOpenParty, ({ games, mode }, game) => {
+        game.openParty(games, mode)
       })],
       [Event.CloseParty, this.gameRequest(Schema.requestVoid, (_, game) => {
         game.closeParty()
@@ -258,6 +258,12 @@ export class Controller {
       [Event.SetPartyBots, this.gameRequest(Schema.requestSetPartyBots, ({ count }, game) => {
         game.requireParty().setBots(count)
       })],
+      [Event.SetPartyHands, this.gameRequest(Schema.requestSetPartyHands, ({ count }, game) => {
+        game.requireParty().setHands(count)
+      })],
+      [Event.LinkPartyButton, this.gameRequest(Schema.requestLinkPartyButton, ({ code, nextCode }, game) => {
+        game.party?.linkButton(code, nextCode)
+      }, isPublic)],
       [Event.SkipPartyGame, this.gameRequest(Schema.requestVoid, (_, game) => {
         game.requireParty().skipGame()
       })],

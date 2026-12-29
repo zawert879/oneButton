@@ -7,7 +7,7 @@ export const MARKUP = `
 </header>
 <main id="party-lobby">
   <section>
-    <p class="lead">Нажми свою кнопку, и твой персонаж проснётся. На клавиатуре это клавиши от A до L.</p>
+    <p class="lead" id="party-lead">Нажми свою кнопку, и твой персонаж проснётся. На клавиатуре это клавиши от A до L.</p>
     <div id="party-slot"></div>
     <p id="party-need"></p>
   </section>
@@ -23,4 +23,5 @@ export const cellMarkup = i => `
 <button type="button" class="btn" aria-label="Кнопка игрока ${i + 1}"><canvas></canvas></button>
 <kbd></kbd>
 <span class="nm"></span>
+<span class="rl"></span>
 <span class="sc"></span>`

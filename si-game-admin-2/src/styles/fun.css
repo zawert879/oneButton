@@ -271,6 +271,62 @@
   animation-delay: -1.4s;
 }
 
+.mode-art.crew-ride {
+  display: grid;
+  place-items: end center;
+  padding-bottom: 5%;
+  background: linear-gradient(#ffb27a 78%, #4b465c 0);
+}
+
+.crew-car {
+  position: relative;
+  width: 46%;
+  padding: 0 7% 5%;
+  animation: crew-ride 0.7s ease-in-out infinite;
+}
+
+.crew-car::before {
+  content: '';
+  position: absolute;
+  inset: 46% 0 9%;
+  border: 0.9cqw solid var(--ink);
+  border-radius: 5cqw 7cqw 2.5cqw 2.5cqw;
+  background: var(--red);
+}
+
+.crew-car div {
+  display: flex;
+  justify-content: center;
+  gap: 4%;
+  padding-bottom: 12%;
+}
+
+.crew-car svg {
+  width: 44%;
+}
+
+.crew-car i {
+  position: absolute;
+  bottom: 0;
+  left: 14%;
+  width: 20%;
+  aspect-ratio: 1;
+  border: 2.2cqw solid var(--ink);
+  border-radius: 50%;
+  background: #b9c2cf;
+}
+
+.crew-car i:last-child {
+  left: auto;
+  right: 14%;
+}
+
+@keyframes crew-ride {
+  50% {
+    transform: translateY(-3%) rotate(-0.6deg);
+  }
+}
+
 @keyframes buddy-hop {
   0%,
   55%,
@@ -318,15 +374,15 @@
 
 .tv-modes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 1.6vw, 28px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.2vw, 24px);
   width: 100%;
 }
 
 .tv-modes figcaption {
   padding: 12px 8px 16px;
   text-align: center;
-  font-size: clamp(17px, 1.7vw, 34px);
+  font-size: clamp(14px, 1.35vw, 28px);
 }
 
 .tv-buttons {
@@ -462,7 +518,17 @@
 
 @media (min-width: 720px) {
   .modes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1023px) {
+  .modes .mode-text {
+    padding: 14px;
+  }
+
+  .modes .mode b {
+    font-size: 24px;
   }
 }
 
@@ -497,6 +563,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mode-art.party-line svg,
+  .crew-car,
   .key-search-card .key-search-cap {
     animation: none;
   }

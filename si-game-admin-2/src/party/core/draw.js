@@ -104,7 +104,7 @@ export function face(c, x, y, r, p, o = {}) {
 export const fit = (cv, w, h) => {
   const d = Math.min(2, devicePixelRatio || 1),
     r = cv.getBoundingClientRect(),
-    cw = Math.max(1, Math.round((r.width || w) * d))
+    cw = Math.max(1, Math.round((Math.max(r.width, cv.offsetWidth) || w) * d))
   cv.width = cw
   cv.height = Math.max(1, Math.round((cw * h) / w))
   const c = cv.getContext('2d')

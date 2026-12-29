@@ -14,6 +14,18 @@ export const QuizArt: FC = () => (
   </div>
 )
 
+const CREW = [2, 8]
+
+export const CrewArt: FC = () => (
+  <div className="mode-art crew-ride" aria-hidden>
+    <div className="crew-car">
+      <div>{CREW.map(number => <Buddy key={number} number={number} />)}</div>
+      <i />
+      <i />
+    </div>
+  </div>
+)
+
 export const PartyArt: FC = () => (
   <div className="mode-art party-line" aria-hidden>
     {PARTY.map(number => <Buddy key={number} number={number} />)}

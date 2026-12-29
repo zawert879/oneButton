@@ -4,6 +4,7 @@ export type PartyStageOwner = 'mine' | 'free' | 'other'
 
 export type PartyOptions = {
   onPress: (code: string) => void
+  onLink: (code: string, nextCode: string) => void
   onFinish: (result: Omit<RequestFinishPartyGame, 'stageId'>) => void
   onClaim: () => void
 }

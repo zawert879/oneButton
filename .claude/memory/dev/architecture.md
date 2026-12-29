@@ -23,7 +23,7 @@ Upload/delete при заданном `ADMIN_TOKEN` требуют `x-admin-toke
 - На соединение — `Controller`; обработчики — таблица `[Event, handler]` в `Controller.handlers()`; обёртка `wrap()`:
   admin-проверка → zod (`src/schema.ts`, каждая схема `z.ZodType<RequestX>`) → выбранная игра → ack результата или
   `AckError {error: GAME_NOT_FOUND|GAME_NOT_SELECTED|UNAUTHORIZED|INVALID_PAYLOAD|FAILED}`. Отсутствующий callback допустим.
-- Публичные без токена: getGames, getGame, selectGame, getPlayers, getSettings, keyPress, answerHtml, startKeySearch, skipKeySearch, stopKeySearch, finishPartyGame, claimPartyStage.
+- Публичные без токена: getGames, getGame, selectGame, getPlayers, getSettings, keyPress, answerHtml, startKeySearch, skipKeySearch, stopKeySearch, finishPartyGame, claimPartyStage, linkPartyButton.
 - Пуши: `Controller._gameListeners` подписывается на события `Game` (`src/events.ts`) и шлёт в свой сокет:
   onStart* (payload из `Game.getScreenData()`), onUpdatePlayers, onUpdateScoreValue, onUpdateQuestionPage, onUpdateMediaPlayer,
   onUpdateSettings, onExit. selectGame переподписывает с предыдущей игры; Exit/disconnect — отписка.
@@ -46,6 +46,7 @@ Upload/delete при заданном `ADMIN_TOKEN` требуют `x-admin-toke
   `resetScores` их не трогает.
 - `Party` — «Одна кнопка»: очередь игр, этап, готовность, ставки и их таймер, боты, начисление очков. Изменения собираются в один пуш
   за тик. Живёт в `Game`, пока экран `Party`; загрузка пака и `closeParty` его закрывают.
+  В режиме «Вместе» (`PartyMode.Crew`) сердца, звёзды и колоду держит `Crew`, ставок и `partyScore` нет.
 - `Game` — единственный владелец потока вопросов: `selectQuestion`, `next`, `repeatQuestion`, `cancelQuestion`, `nextRound`,
   `previousRound`, `winPlayer` (очки, сброс очереди и кнопок, переход к ответу), `losePlayer`; сам выставляет
   `SiqPackage.currentQuestion` и эмитит экраны синхронно. `loadPack` асинхронный: разбор → очистка папки медиа → распаковка →

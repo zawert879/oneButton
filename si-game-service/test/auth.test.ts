@@ -20,6 +20,7 @@ const publicEvents: string[] = [
   Event.AnswerHtml,
   Event.FinishPartyGame,
   Event.ClaimPartyStage,
+  Event.LinkPartyButton,
 ]
 const adminEvents = Object.values(Event).filter(event => !/^on[A-Z]/.test(event) && !publicEvents.includes(event))
 

@@ -22,6 +22,9 @@ Docker-деплой (GHCR + dcm.zawserv.ru) удалён 2026-09-18 по реш�
 
 ## Ограничения
 
+- 2026-12-28 сборки `build.yml` падали с «The job was not acquired by Runner»: на GitHub не хватало Mac-машин, задание отменяется через
+  15 минут очереди. Код ни при чём, помогает `gh run rerun <id> --failed`.
+
 - Метка `com.apple.quarantine` ставится браузером при скачивании: DMG, собранный локально, её не имеет и ставится без
   предупреждений; со скачанного — «Открыть всё равно» или `xattr -dr com.apple.quarantine "/Applications/oneButton.app"`.
 - Без Apple Developer ID бинарник не нотаризован: после скачивания Gatekeeper блокирует первый запуск. На macOS 15+

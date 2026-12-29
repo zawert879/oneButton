@@ -2,7 +2,7 @@ import EventEmitter from 'eventemitter3'
 import fs from 'fs/promises'
 import path from 'path'
 import { v4 as uuid } from 'uuid'
-import { PartyPhase, QuestionType, RoundType, Screen, siqDir } from '../data'
+import { type PartyMode, PartyPhase, QuestionType, RoundType, Screen, siqDir } from '../data'
 import { GameEvent } from '../events'
 import type {
   EventUpdateMediaPlayer,
@@ -311,7 +311,7 @@ export class Game {
     }
   }
 
-  public openParty(games: string[]): void {
+  public openParty(games: string[], mode?: PartyMode): void {
     if (this._screen !== Screen.Initial && this._screen !== Screen.Party) {
       throw new GameError('Сначала выйдите из текущей игры')
     }
@@ -319,7 +319,7 @@ export class Game {
     this._party ??= new Party(this._roster, () => {
       this._eventEmitter.emit(GameEvent.UpdateParty)
     })
-    this._party.open(games)
+    this._party.open(games, mode)
     this._screen = Screen.Party
   }
 

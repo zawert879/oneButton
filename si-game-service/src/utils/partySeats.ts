@@ -32,6 +32,32 @@ export const assignSeats = <T extends SeatPlayer>(players: T[], previousIds: Arr
   return seats
 }
 
+type Pair = {
+  id: string;
+  index: number;
+}
+
+export const addSecondSeats = <T extends SeatPlayer & { isSecond: boolean }>(
+  seats: Array<T | null>,
+  chosen: Pair[],
+): Array<T | null> => {
+  const result = [...seats]
+  for (const { id, index } of chosen) {
+    const owner = result.find(player => player?.id === id)
+    if (owner && !result[index]) {
+      result[index] = { ...owner, keyboardKey: '', isSecond: true }
+    }
+  }
+
+  return result
+}
+
+export const secondSeatFor = (seats: Array<{ id: string } | null>, id: string): number => {
+  const own = seats.findIndex(player => player?.id === id)
+  const order = seats.map((_, step) => (own + step + 1) % seats.length)
+  return order.find(index => !seats[index]) ?? -1
+}
+
 export const seatCodes = (seats: Array<SeatPlayer | null>): string[] => {
   const used = new Set<string>()
   return seats.map((player, index) => {

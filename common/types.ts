@@ -1,4 +1,4 @@
-import type { AckErrorCode, CostType, Event, KeySearchPhase, PartyPhase, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
+import type { AckErrorCode, CostType, Event, KeySearchPhase, PartyMode, PartyPhase, QuestionAnswerType, QuestionType, RoundType, Screen, SelectionModeType } from './data'
 
 export type Dao = {
   type: Event.SelectPack;
@@ -122,7 +122,7 @@ export type Dao = {
   payload: RequestVoid;
 } | {
   type: Event.OpenParty;
-  payload: RequestPartyGames;
+  payload: RequestOpenParty;
 } | {
   type: Event.CloseParty;
   payload: RequestVoid;
@@ -132,6 +132,12 @@ export type Dao = {
 } | {
   type: Event.SetPartyBots;
   payload: RequestSetPartyBots;
+} | {
+  type: Event.SetPartyHands;
+  payload: RequestSetPartyHands;
+} | {
+  type: Event.LinkPartyButton;
+  payload: RequestLinkPartyButton;
 } | {
   type: Event.SkipPartyGame;
   payload: RequestVoid;
@@ -226,8 +232,21 @@ export type RequestPartyGames = {
   games: string[];
 }
 
+export type RequestOpenParty = RequestPartyGames & {
+  mode?: PartyMode;
+}
+
 export type RequestSetPartyBots = {
   count: number;
+}
+
+export type RequestSetPartyHands = {
+  count: number;
+}
+
+export type RequestLinkPartyButton = {
+  code: string;
+  nextCode: string;
 }
 
 export type RequestAnswerHtml = {
@@ -242,6 +261,7 @@ export type RequestFinishPartyGame = {
   step: number;
   places: string[][];
   notes: Record<string, string>;
+  team?: PartyTeamResult;
 }
 
 export type RequestClaimPartyStage = {
@@ -532,7 +552,18 @@ export type PartySeat = {
   name: string;
   code: string;
   isBot: boolean;
+  isSecond: boolean;
   score: number;
+}
+
+export type PartyTeamResult = {
+  stars: number;
+  note: string;
+}
+
+export type PartyCrew = {
+  lives: number;
+  results: Array<PartyTeamResult & { game: string }>;
 }
 
 export type PartyBet = {
@@ -549,6 +580,7 @@ export type PartyResultRow = {
 }
 
 export type PartyState = {
+  mode: PartyMode;
   phase: PartyPhase;
   step: number;
   seats: Array<PartySeat | null>;
@@ -559,6 +591,7 @@ export type PartyState = {
   ready: string[];
   bets: PartyBet[];
   results: PartyResultRow[];
+  crew: PartyCrew | null;
   msLeft: number | null;
   stageId: string | null;
 }

@@ -1,6 +1,7 @@
-import { PartyPhase } from '../data'
+import { PartyMode, PartyPhase } from '../data'
 import type { PartyBet, PartyResultRow, PartyState, RequestFinishPartyGame } from '../types'
-import { assignSeats, PARTY_SEATS, seatCodes } from '../utils/partySeats'
+import { addSecondSeats, assignSeats, PARTY_SEATS, seatCodes, secondSeatFor } from '../utils/partySeats'
+import { Crew } from './Crew'
 import { GameError } from './GameError'
 import type { Roster } from './Roster'
 
@@ -25,6 +26,11 @@ type Seat = {
   id: string;
   name: string;
   isBot: boolean;
+  isSecond: boolean;
+}
+
+type Sitter = Seat & {
+  keyboardKey: string;
 }
 
 const pick = <T>(items: T[]): T => items[Math.floor(Math.random() * items.length)]
@@ -47,6 +53,9 @@ export class Party {
   private _betTimer: NodeJS.Timeout | null = null
   private _isUpdateScheduled = false
   private _isClosed = false
+  private _crew: Crew | null = null
+  private _isDealt = false
+  private _seconds = new Map<string, number>()
 
   constructor(private readonly _roster: Roster, private readonly _onUpdate: () => void) {
     this.updateSeats()
@@ -58,6 +67,7 @@ export class Party {
 
   public get state(): PartyState {
     return {
+      mode: this._crew ? PartyMode.Crew : PartyMode.Solo,
       phase: this._phase,
       step: this._step,
       seats: this._seats.map((seat, index) => seat && { ...seat, code: this._codes[index], score: this.scoreOf(seat.id) }),
@@ -68,18 +78,30 @@ export class Party {
       ready: [...this._ready],
       bets: this._bets,
       results: this._results,
+      crew: this._crew?.state ?? null,
       msLeft: this._phase === PartyPhase.Bet ? Math.max(0, this._phaseStartedAt + BET_MS - Date.now()) : null,
       stageId: this._stageId,
     }
   }
 
-  public open(games: string[]) {
+  public open(games: string[], mode = PartyMode.Solo) {
     this._played = []
     this._current = null
     this._queue = [...new Set(games)]
     this._bets = []
     this._results = []
+    if (mode === PartyMode.Crew) {
+      this._crew ??= new Crew()
+      this._crew.shuffle()
+      this._crew.start()
+    } else {
+      this._crew = null
+      this._seconds.clear()
+    }
+
+    this._isDealt = this._crew !== null && games.length === 0
     this.enter(PartyPhase.Lobby)
+    this.deal()
   }
 
   public close() {
@@ -92,8 +114,42 @@ export class Party {
       throw new GameError('Игры уже закончились')
     }
 
+    this._isDealt = false
     this._queue = [...new Set(games)].filter(id => id !== this._current)
     this.update()
+  }
+
+  public setHands(count: number) {
+    this.requireCrew()
+    this._seconds.clear()
+    const taken = this._seats.map(seat => (seat && !seat.isBot && !seat.isSecond ? { id: seat.id } : null))
+    const owners = count > 1 ? taken.flatMap(seat => seat ?? []) : []
+    for (const { id } of owners) {
+      const index = secondSeatFor(taken, id)
+      if (index >= 0) {
+        taken[index] = { id }
+        this._seconds.set(id, index)
+      }
+    }
+
+    this.onPlayersChange()
+  }
+
+  public linkButton(code: string, nextCode: string) {
+    const owner = this._seats[this._codes.indexOf(code)]
+    const index = this._codes.indexOf(nextCode)
+    if (!this._crew || this._phase !== PartyPhase.Lobby || !owner || owner.isBot || index < 0 || code === nextCode) {
+      return
+    }
+
+    const seat = this._seats[index]
+    if (seat?.isSecond && seat.id === owner.id) {
+      this._seconds.delete(owner.id)
+    } else if (!seat || seat.isBot) {
+      this._seconds.set(owner.id, index)
+    }
+
+    this.onPlayersChange()
   }
 
   public setBots(count: number) {
@@ -123,6 +179,10 @@ export class Party {
           this._played = [...this._played, this._current]
         }
 
+        if (this._crew?.isLost) {
+          this._queue = []
+        }
+
         this.openNextGame()
         break
       }
@@ -150,8 +210,14 @@ export class Party {
     }
   }
 
-  public finishGame({ stageId, step, places, notes }: RequestFinishPartyGame) {
+  public finishGame({ stageId, step, places, notes, team }: RequestFinishPartyGame) {
     if (this._phase !== PartyPhase.Play || step !== this._step || stageId !== this._stageId) {
+      return
+    }
+
+    if (this._crew) {
+      this._crew.addResult(this._current ?? '', team ?? { stars: 0, note: '' })
+      this.enter(PartyPhase.Result)
       return
     }
 
@@ -215,6 +281,7 @@ export class Party {
 
   public onPlayersChange() {
     this.updateSeats()
+    this.deal()
     if (this._phase === PartyPhase.Bet) {
       this.updateBets()
     }
@@ -228,15 +295,22 @@ export class Party {
       throw new GameError('Добавьте хотя бы одну игру')
     }
 
-    for (const id of [...this._roster.players, ...this._bots].map(player => player.id)) {
-      this.setScore(id, 0)
+    if (this._crew) {
+      this._crew.start()
+      if (this.fitQueue().length === 0) {
+        throw new GameError('Для этих игр не хватает игроков')
+      }
+    } else {
+      for (const id of [...this._roster.players, ...this._bots].map(player => player.id)) {
+        this.setScore(id, 0)
+      }
     }
 
     this.openNextGame()
   }
 
   private openNextGame() {
-    const [current = null, ...queue] = this._queue
+    const [current = null, ...queue] = this.fitQueue()
     this._current = current
     this._queue = queue
     this._bets = []
@@ -245,7 +319,19 @@ export class Party {
       return
     }
 
-    this.enter(this._played.length > 0 && this.seatedIds().length >= MIN_BETTORS ? PartyPhase.Bet : PartyPhase.Intro)
+    const isBet = !this._crew && this._played.length > 0 && this.seatedIds().length >= MIN_BETTORS
+    this.enter(isBet ? PartyPhase.Bet : PartyPhase.Intro)
+  }
+
+  private deal() {
+    if (this._crew && this._isDealt && this._phase === PartyPhase.Lobby) {
+      this._queue = this._crew.deal(Math.max(MIN_PLAYERS, this.seatedIds().length))
+    }
+  }
+
+  private fitQueue(): string[] {
+    const used = [...this._played, ...(this._current ? [this._current] : [])]
+    return this._crew ? this._crew.fit(this._queue, this.seatedIds().length, used) : this._queue
   }
 
   private enter(phase: PartyPhase) {
@@ -273,7 +359,7 @@ export class Party {
   }
 
   private join(index: number, seat: Seat | null) {
-    if (seat) {
+    if (seat && !seat.isSecond) {
       this._bots = this._bots.filter(bot => bot.id !== seat.id)
     }
 
@@ -329,13 +415,35 @@ export class Party {
 
     const people = this._roster.players
     const bots = this._bots.slice(0, Math.max(0, PARTY_SEATS - people.length))
-    const seats = assignSeats([
-      ...people.map(({ id, name, keyboardKey }) => ({ id, name, keyboardKey, isBot: false })),
-      ...bots.map(({ id, name }) => ({ id, name, keyboardKey: '', isBot: true })),
-    ], this._seats.map(seat => seat?.id ?? null))
+    const sitters: Sitter[] = [
+      ...people.map(({ id, name, keyboardKey }) => ({ id, name, keyboardKey, isBot: false, isSecond: false })),
+      ...bots.map(({ id, name }) => ({ id, name, keyboardKey: '', isBot: true, isSecond: false })),
+    ]
+    const previous = this._seats.map(seat => (seat && !seat.isSecond ? seat.id : null))
+    const seats = this._crew ? this.pairSeats(sitters, previous) : assignSeats(sitters, previous)
+    const names = new Map(seats.flatMap((seat, index) => (seat && !seat.isSecond ? [[seat.id, seat.name.trim() || NAMES[index]]] : [])))
     this._codes = seatCodes(seats)
-    this._seats = seats.map((seat, index) => seat && { id: seat.id, name: seat.name.trim() || NAMES[index], isBot: seat.isBot })
+    this._seats = seats.map(seat => seat && { id: seat.id, name: names.get(seat.id) ?? '', isBot: seat.isBot, isSecond: seat.isSecond })
     this._extraPlayers = Math.max(0, people.length - PARTY_SEATS)
+  }
+
+  private pairSeats(sitters: Sitter[], previous: Array<string | null>): Array<Sitter | null> {
+    const people = sitters.filter(sitter => !sitter.isBot)
+    const bots = sitters.filter(sitter => sitter.isBot)
+    let seats = addSecondSeats(assignSeats(people, previous), [...this._seconds].map(([id, index]) => ({ id, index })))
+    for (const bot of bots) {
+      const own = previous.indexOf(bot.id)
+      const index = own >= 0 && !seats[own] ? own : seats.indexOf(null)
+      if (index >= 0) {
+        seats[index] = bot
+      }
+    }
+
+    for (const { id } of bots) {
+      seats = addSecondSeats(seats, [{ id, index: secondSeatFor(seats, id) }])
+    }
+
+    return seats
   }
 
   private createBot(): Bot {
@@ -348,7 +456,7 @@ export class Party {
   }
 
   private seatedIds(): string[] {
-    return this._seats.flatMap(seat => (seat ? [seat.id] : []))
+    return this._seats.flatMap(seat => (seat && !seat.isSecond ? [seat.id] : []))
   }
 
   private rivalsOf(playerId: string): string[] {
@@ -358,6 +466,12 @@ export class Party {
   private requirePlayers() {
     if (this.seatedIds().length < MIN_PLAYERS) {
       throw new GameError('Нужны хотя бы двое игроков')
+    }
+  }
+
+  private requireCrew() {
+    if (!this._crew) {
+      throw new GameError('Две кнопки бывают только в режиме «Вместе»')
     }
   }
 

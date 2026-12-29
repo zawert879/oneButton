@@ -2,13 +2,14 @@ import { FC, ReactNode, useEffect, useState } from "react"
 import { Button, Popconfirm } from "antd"
 import { ArrowLeftOutlined } from "@ant-design/icons"
 import { client } from "@/client"
-import { PartyPhase } from "@/data"
+import { CREW_STARS, PartyMode, PartyPhase } from "@/data"
 import { NO_BUZZER_ATTRIBUTE } from "@/hooks/useKeyPress"
 import { useNextKey } from "@/hooks/useNextKey"
 import { gameById, randomGames } from "@/party/catalog"
 import { useGameStore } from "@/store/game"
-import type { PartyState } from "@/types"
+import type { PartyCrew, PartyState } from "@/types"
 import { FunPage } from "@/components/start/FunPage"
+import { CrewScores } from "./CrewScores"
 import { PartyPlayers } from "./PartyPlayers"
 import { PartyQueue } from "./PartyQueue"
 import { PartyScores } from "./PartyScores"
@@ -39,8 +40,31 @@ type Stage = {
   hint?: string
 }
 
+const crewStageOf = (party: PartyState, { lives, results }: PartyCrew, stage: Stage): Stage => {
+  switch (party.phase) {
+    case PartyPhase.Lobby:
+      return { ...stage, title: 'Вместе', text: 'Все в одной команде: звёзды и три сердца общие. Соберите игроков, игры подберутся под их число.' }
+    case PartyPhase.Result: {
+      const stars = results.at(-1)?.stars ?? 0
+      return {
+        ...stage,
+        text: <><b>Звёзд {stars} из {CREW_STARS}.</b> {stage.text}</>,
+        next: lives === 0 || !party.queue[0] ? 'К финалу' : `Дальше: ${gameName(party.queue[0])}`,
+      }
+    }
+    case PartyPhase.Final:
+      return {
+        ...stage,
+        title: lives === 0 ? 'Сердца кончились' : 'Команда справилась',
+        text: 'Можно начать заново: игроки останутся, игры будут другие.',
+      }
+    default:
+      return stage
+  }
+}
+
 const stageOf = (party: PartyState, secondsLeft: number): Stage => {
-  const seats = party.seats.flatMap(seat => seat ?? [])
+  const seats = party.seats.flatMap(seat => (seat && !seat.isSecond ? [seat] : []))
   const ready = `Готовы ${party.ready.length} из ${seats.filter(seat => !seat.isBot).length}`
   const next = party.queue[0]
   switch (party.phase) {
@@ -90,7 +114,9 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
   const betEndsAt = useGameStore(state => state.betEndsAt)
   const { pending, run } = useAction()
   const { phase, played, current, queue } = party
-  const { title, text, next, hint } = stageOf(party, useSecondsLeft(betEndsAt))
+  const isCrew = party.mode === PartyMode.Crew
+  const stage = stageOf(party, useSecondsLeft(betEndsAt))
+  const { title, text, next, hint } = party.crew ? crewStageOf(party, party.crew, stage) : stage
   const isLobby = phase === PartyPhase.Lobby
   const isFinal = phase === PartyPhase.Final
   const total = played.length + (current ? 1 : 0) + queue.length
@@ -99,7 +125,7 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
   const close = () => { void run(() => client.closeParty(), 'Не удалось выйти') }
   const skip = () => { void run(() => client.skipPartyGame(), 'Не удалось пропустить игру') }
   const restart = () => { void run(() => client.restartPartyGame(), 'Не удалось начать игру заново') }
-  const repeat = () => { void run(() => client.openParty(randomGames()), 'Не удалось начать заново') }
+  const repeat = () => { void run(() => client.openParty(isCrew ? [] : randomGames(), party.mode), 'Не удалось начать заново') }
   const finish = () => {
     void run(async () => {
       await client.setPartyGames([])
@@ -122,7 +148,7 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
             {isLobby || isFinal ? (
               <Button size="large" icon={<ArrowLeftOutlined />} onClick={close}>{isLobby ? 'Назад' : 'К выбору игры'}</Button>
             ) : (
-              <Popconfirm title="Выйти из «Одной кнопки»?" description="Игроки и их очки останутся" okText="Выйти" cancelText="Отмена" onConfirm={close}>
+              <Popconfirm title={isCrew ? "Закончить игру командой?" : "Выйти из «Одной кнопки»?"} description="Игроки и их очки останутся" okText="Выйти" cancelText="Отмена" onConfirm={close}>
                 <Button>Выйти</Button>
               </Popconfirm>
             )}
@@ -142,20 +168,20 @@ export const PartyHost: FC<{ party: PartyState }> = ({ party }) => {
                 </Popconfirm>
               )}
               {RUNNING.includes(phase) && (
-                <Popconfirm title="Пропустить эту игру?" description="Очков за неё не будет" okText="Пропустить" cancelText="Отмена" onConfirm={skip}>
+                <Popconfirm title="Пропустить эту игру?" description={isCrew ? "Звёзд за неё не будет, сердце останется" : "Очков за неё не будет"} okText="Пропустить" cancelText="Отмена" onConfirm={skip}>
                   <Button className="flex-1">Пропустить игру</Button>
                 </Popconfirm>
               )}
               {(played.length > 0 || phase === PartyPhase.Result) && queue.length > 0 && (
-                <Popconfirm title="Закончить и наградить?" description="Оставшиеся игры не сыграем" okText="Закончить" cancelText="Отмена" onConfirm={finish}>
-                  <Button className="flex-1">Сразу к награждению</Button>
+                <Popconfirm title={isCrew ? "Закончить вечер?" : "Закончить и наградить?"} description="Оставшиеся игры не сыграем" okText="Закончить" cancelText="Отмена" onConfirm={finish}>
+                  <Button className="flex-1">{isCrew ? 'Сразу к финалу' : 'Сразу к награждению'}</Button>
                 </Popconfirm>
               )}
             </div>
           )}
         </header>
         <div className={`fun-columns ${isFinal ? "single" : ""}`}>
-          {isLobby ? <PartyPlayers party={party} /> : <PartyScores party={party} />}
+          {isLobby ? <PartyPlayers party={party} /> : party.crew ? <CrewScores crew={party.crew} /> : <PartyScores party={party} />}
           {!isFinal && <PartyQueue party={party} title={isLobby ? 'Игры' : 'Следующие игры'} min={isLobby ? 1 : 0} />}
         </div>
       </main>

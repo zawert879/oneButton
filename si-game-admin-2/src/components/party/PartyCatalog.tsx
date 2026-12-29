@@ -1,20 +1,23 @@
 import { FC, useState } from "react"
 import { Modal } from "antd"
-import { CATEGORIES, GAMES } from "@/party/catalog"
+import type { PartyGameInfo } from "@/party/catalog"
 import { PartyPreview } from "./PartyPreview"
+import { playersFrom } from "./playersFrom"
 
 type PartyCatalogProps = {
   open: boolean
   games: string[]
   current: string | null
+  catalog: readonly PartyGameInfo[]
+  categories: ReadonlyArray<{ id: string, name: string }>
+  players: number
   onChange: (games: string[]) => void
   onClose: () => void
 }
 
-const TABS = [{ id: '', name: 'Все' }, ...CATEGORIES]
-
-export const PartyCatalog: FC<PartyCatalogProps> = ({ open, games, current, onChange, onClose }) => {
+export const PartyCatalog: FC<PartyCatalogProps> = ({ open, games, current, catalog, categories, players, onChange, onClose }) => {
   const [category, setCategory] = useState('')
+  const tabs = [{ id: '', name: 'Все' }, ...categories]
 
   const toggle = (id: string) => {
     onChange(games.includes(id) ? games.filter(item => item !== id) : [...games, id])
@@ -23,7 +26,7 @@ export const PartyCatalog: FC<PartyCatalogProps> = ({ open, games, current, onCh
   return (
     <Modal title="Выбор игр" open={open} onCancel={onClose} onOk={onClose} okText="Готово" cancelButtonProps={{ hidden: true }} width={960}>
       <div role="group" aria-label="Виды игр" className="mb-3 flex flex-wrap gap-2">
-        {TABS.map(({ id, name }) => (
+        {tabs.map(({ id, name }) => (
           <button
             key={id}
             type="button"
@@ -36,9 +39,10 @@ export const PartyCatalog: FC<PartyCatalogProps> = ({ open, games, current, onCh
         ))}
       </div>
       <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-4">
-        {GAMES.filter(game => !category || game.cat === category).map(game => {
+        {catalog.filter(game => !category || game.cat === category).map(game => {
           const index = games.indexOf(game.id)
           const isChosen = index >= 0
+          const min = game.min ?? 0
           return (
             <li key={game.id}>
               <button
@@ -54,6 +58,9 @@ export const PartyCatalog: FC<PartyCatalogProps> = ({ open, games, current, onCh
                 )}
                 <span className="px-2 pt-2 text-base font-bold leading-tight">{game.name}</span>
                 <span className="px-2 pb-2 pt-1 text-xs leading-snug text-slate-600">{game.key}</span>
+                {min > 2 && (
+                  <span className={`mt-auto px-2 pb-2 text-xs font-bold ${players < min ? "text-red-700" : "text-slate-600"}`}>{playersFrom(min)}</span>
+                )}
               </button>
             </li>
           )
