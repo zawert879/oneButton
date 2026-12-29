@@ -157,6 +157,54 @@ describe('the evening together', () => {
     expect(seats()).toBe('Аня Боря Вера И0 И1 И2 И3 И4 И5 Лена Боря* Вера*')
   })
 
+  test('the second button is any key, it stays with the player and may be changed', () => {
+    game = new Game('Тест')
+    const igor = game.addPlayer({ name: 'Игорь', keyboardKey: 'KeyA' })
+    const nastya = game.addPlayer({ name: 'Настя', keyboardKey: 'Enter' })
+    game.openParty(['rally'], PartyMode.Crew)
+    party = game.requireParty()
+    const codes = () => party.state.seats.flatMap(seat => (seat ? [`${seat.name}${seat.isSecond ? '*' : ''} ${seat.code}`] : []))
+    party.linkButton('KeyA', 'KeyB')
+    party.linkButton('Enter', 'Space')
+    expect(codes().sort()).toEqual(['Игорь KeyA', 'Игорь* KeyB', 'Настя Enter', 'Настя* Space'])
+    const taken = party.state.seats.map(seat => seat?.name)
+    expect(taken.lastIndexOf('Настя')).toBe(taken.indexOf('Настя') + 1)
+    party.linkButton('Enter', 'KeyB')
+    party.linkButton('Enter', 'KeyA')
+    party.linkButton('Enter', 'PageDown')
+    expect(nastya.secondKey).toBe('Space')
+    party.press('Space')
+    expect(game.players).toHaveLength(2)
+
+    game.updatePlayer(igor.id, 'Игорь', undefined, 'ArrowUp')
+    expect(codes()).toContain('Игорь* ArrowUp')
+    const take = (code: string) => () => {
+      game.updatePlayer(igor.id, 'Игорь', undefined, code)
+    }
+
+    for (const code of ['Enter', 'Space', 'KeyA', 'PageDown']) {
+      expect(take(code)).toThrow('Эта кнопка уже занята')
+    }
+
+    party.setHands(1)
+    expect([igor.secondKey, nastya.secondKey]).toEqual(['', ''])
+    party.setHands(2)
+    expect([igor.secondKey, nastya.secondKey]).toEqual(['ArrowUp', 'Space'])
+    game.openParty(['duck'])
+    expect(codes()).toEqual(['Игорь KeyA', 'Настя Enter'])
+    game.openParty(['rally'], PartyMode.Crew)
+    expect(codes().sort()).toEqual(['Игорь KeyA', 'Игорь* ArrowUp', 'Настя Enter', 'Настя* Space'])
+    game.updatePlayer(nastya.id, 'Настя', 'ArrowUp')
+    expect([igor.secondKey, nastya.keyboardKey, nastya.secondKey]).toEqual(['', 'ArrowUp', 'Space'])
+  })
+
+  test('there is no room for a second button when all twelve are taken', () => {
+    open(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'])
+    party.linkButton('KeyA', 'Space')
+    party.setHands(2)
+    expect(game.players.every(player => player.secondKey === '')).toBe(true)
+  })
+
   test('either button of a person says they are ready', () => {
     jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })
     open(['Аня', 'Боря'], ['rally'])

@@ -22,7 +22,7 @@ import { gameMediaDir, RM_OPTIONS } from '../utils/packages'
 import { parseSIQ } from '../utils/parseSIQ'
 import { MediaPlayer } from './MediaPlayer'
 import { GameError } from './GameError'
-import { KeySearch } from './KeySearch'
+import { KeySearch, NEXT_KEY } from './KeySearch'
 import { Party } from './Party'
 import type { Player, SavedPlayer } from './Player'
 import type { Question } from './Question'
@@ -414,7 +414,7 @@ export class Game {
     this.setScreen(Screen.Table)
   }
 
-  public startKeySearch(playerId?: string): void {
+  public startKeySearch(playerId?: string, isSecond = false): void {
     if (this._party?.phase === PartyPhase.Play) {
       throw new GameError('Сначала доиграйте текущую игру')
     }
@@ -425,7 +425,11 @@ export class Game {
     }
 
     this._keySearch?.close()
-    this._keySearch = new KeySearch(this._roster, players.map(player => player.id), isFinished => {
+    const hasSeconds = this._party?.hasSeconds ?? false
+    const targets = playerId === undefined
+      ? players.flatMap(({ id, secondKey }) => [{ playerId: id, isSecond: false }, ...(hasSeconds && secondKey ? [{ playerId: id, isSecond: true }] : [])])
+      : [{ playerId, isSecond }]
+    this._keySearch = new KeySearch(this._roster, targets, hasSeconds, isFinished => {
       if (isFinished) {
         this._keySearch = null
       }
@@ -491,7 +495,7 @@ export class Game {
     }
   }
 
-  public updatePlayer(id: string, name: string, keyboardKey?: string) {
+  public updatePlayer(id: string, name: string, keyboardKey?: string, secondKey?: string) {
     const player = this.getPlayer(id)
     if (!player) {
       return
@@ -500,6 +504,14 @@ export class Game {
     player.setName(name)
     if (keyboardKey) {
       player.setKeyboardKey(keyboardKey)
+    }
+
+    if (secondKey !== undefined && secondKey !== player.secondKey) {
+      if (secondKey === NEXT_KEY || this._roster.keyOwner(secondKey)) {
+        throw new GameError('Эта кнопка уже занята')
+      }
+
+      player.setSecondKey(secondKey)
     }
   }
 
@@ -714,6 +726,7 @@ export class Game {
       id: player.id,
       name: player.name,
       keyboardKey: player.keyboardKey,
+      secondKey: player.secondKey,
       score: player.score,
       win: player.winCount,
       lose: player.loseCount,

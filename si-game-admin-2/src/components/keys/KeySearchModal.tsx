@@ -6,17 +6,18 @@ import { useGameStore } from "@/store/game"
 import type { KeySearchState, Player } from "@/types"
 import { keyLabel } from "@/utils/keys"
 import { KeySearchControls } from "./KeySearchControls"
-import { searchedName, withoutKeyText } from "./keySearchText"
+import { searchedName, takenText, withoutKeyText } from "./keySearchText"
 
 const Z_INDEX = 1100
 
-const textOf = ({ phase, playerId, ownerId, code }: KeySearchState, players: Player[]): { title: string, text: ReactNode } => {
-  const name = searchedName(players, playerId)
+const textOf = (search: KeySearchState, players: Player[]): { title: string, text: ReactNode } => {
+  const { phase, playerId, code, isSecond } = search
+  const name = isSecond ? `${searchedName(players, playerId)}: вторая кнопка` : searchedName(players, playerId)
   switch (phase) {
     case KeySearchPhase.Waiting:
       return { title: name, text: 'Ждём нажатия. Подойдёт кнопка на любом устройстве, где открыта игра.' }
     case KeySearchPhase.Taken:
-      return { title: name, text: <>Кнопка {keyLabel(code)} уже занята: <b>{searchedName(players, ownerId)}</b>. Ждём другую.</> }
+      return { title: name, text: <><b>{keyLabel(code)}</b>. {takenText(search, players)}</> }
     case KeySearchPhase.Found:
       return { title: name, text: <>Кнопка определена: <b>{keyLabel(code)}</b></> }
     case KeySearchPhase.Done:
@@ -32,7 +33,7 @@ const Content: FC<{ search: KeySearchState }> = ({ search }) => {
 
   return (
     <div className="grid gap-4 py-2 text-center" role="status" aria-live="polite">
-      {total > 1 && phase !== KeySearchPhase.Done && <div className="text-sm font-bold text-gray-500">Игрок {position} из {total}</div>}
+      {total > 1 && phase !== KeySearchPhase.Done && <div className="text-sm font-bold text-gray-500">Кнопка {position} из {total}</div>}
       <div className="break-words text-3xl font-bold">{title}</div>
       <div className="min-h-[3rem] break-words text-base">{text}</div>
       <KeySearchControls search={search} />

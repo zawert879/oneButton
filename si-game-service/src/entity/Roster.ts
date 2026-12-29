@@ -26,9 +26,14 @@ export class Roster {
     return this._players.get(id)
   }
 
+  public keyOwner(code: string): Player | undefined {
+    return this.players.find(({ keyboardKey, secondKey }) => code !== '' && [keyboardKey, secondKey].includes(code))
+  }
+
   public add(data: Partial<SavedPlayer> = {}): Player {
     const player = this.create(data)
     this.emit({ added: [player], removed: [], updated: [] })
+    this.freeSecondKeys(player)
     return player
   }
 
@@ -51,10 +56,19 @@ export class Roster {
     const player = new Player(changed => {
       if (this._players.has(changed.id)) {
         this.emit({ added: [], removed: [], updated: [changed] })
+        this.freeSecondKeys(changed)
       }
     }, data)
     this._players.set(player.id, player)
     return player
+  }
+
+  private freeSecondKeys({ keyboardKey }: Player) {
+    for (const player of this.players) {
+      if (keyboardKey && player.secondKey === keyboardKey) {
+        player.setSecondKey('')
+      }
+    }
   }
 
   private emit(change: RosterChange) {

@@ -59,8 +59,9 @@ export const requestUpdatePlayer: z.ZodType<RequestUpdatePlayer> = z.object({
   playerId: id,
   name,
   keyboardKey: keyboardKey.optional(),
+  secondKey: keyboardKey.optional(),
 })
-export const requestStartKeySearch: z.ZodType<RequestStartKeySearch> = z.object({ playerId: id.optional() })
+export const requestStartKeySearch: z.ZodType<RequestStartKeySearch> = z.object({ playerId: id.optional(), isSecond: z.boolean().optional() })
 export const requestSelectPlayer: z.ZodType<RequestSelectPlayer> = z.object({ playerId: id })
 export const requestWinPlayer: z.ZodType<RequestWinPlayer> = z.object({ playerId: id })
 export const requestLosePlayer: z.ZodType<RequestLosePlayer> = z.object({ playerId: id })

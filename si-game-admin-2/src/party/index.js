@@ -18,7 +18,7 @@ const TITLE = 'Одна кнопка'
 const CREW_TITLE = 'Вместе'
 const LEAD = 'Нажми свою кнопку, и твой персонаж проснётся. На клавиатуре это клавиши от A до L.'
 const CREW_LEAD =
-  'Нажми свою кнопку, и твой персонаж проснётся. Можно взять две: зажми свою и нажми свободную. Обе будут управлять одним героем.'
+  'Нажми свою кнопку, и твой персонаж проснётся. Можно взять две: зажми свою и нажми вторую, любую. Обе будут управлять одним героем.'
 const LABEL_LENGTH = 14
 const NOTE_LENGTH = 200
 const BET_SECONDS = 20
@@ -26,6 +26,7 @@ const LAST_SECONDS = 5
 const FINISH_PAUSE = 1.5
 const CREW_PAUSE = 2.8
 const LINK_HOLD = 600
+const NEXT_CODE = 'PageDown'
 const MODIFIER_CODE = /^(Alt|Control|Meta|Shift)/
 
 const shorten = name => (name.length > LABEL_LENGTH ? `${name.slice(0, LABEL_LENGTH - 1)}…` : name)
@@ -324,6 +325,18 @@ export const createParty = (root, options) => {
     return held.length === 1 ? held[0] : null
   }
 
+  const link = (holder, code) => {
+    snd(660, 0.2, 'triangle', 0.14, 990)
+    options.onLink(holder.code, code)
+  }
+
+  const linkUnknown = event => {
+    const holder = scene === 'lobby' && isCrew() ? holderAt(event.timeStamp, null) : null
+    if (!holder || !event.code || event.code === NEXT_CODE) return
+    event.preventDefault()
+    link(holder, event.code)
+  }
+
   const updateNeed = timestamp => {
     const holder = isCrew() ? holderAt(timestamp, null) : null
     const text = holder ? `${holder.name}, теперь нажми вторую кнопку` : needText
@@ -350,8 +363,7 @@ export const createParty = (root, options) => {
       if (owner === 'other') options.onClaim()
       const holder = scene === 'lobby' && isCrew() ? holderAt(at, p) : null
       if (holder && (!p.on || p.bot || p.id === holder.id)) {
-        snd(660, 0.2, 'triangle', 0.14, 990)
-        options.onLink(holder.code, p.code)
+        link(holder, p.code)
         return
       }
       if (scene === 'lobby') snd(300 + i * 45, 0.14, 'triangle', 0.14, 420 + i * 60)
@@ -540,7 +552,10 @@ export const createParty = (root, options) => {
       allowSound()
       const isShortcut = (event.metaKey || event.ctrlKey || event.altKey) && !MODIFIER_CODE.test(event.code)
       const i = isShortcut ? -1 : P.findIndex(p => p.code === event.code)
-      if (i < 0) return
+      if (i < 0) {
+        if (!isShortcut && !event.repeat) linkUnknown(event)
+        return
+      }
       event.preventDefault()
       if (!event.repeat) press(i, event.timeStamp)
     },

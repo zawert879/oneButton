@@ -4,6 +4,7 @@ export type SavedPlayer = {
   id: string;
   name: string;
   keyboardKey: string;
+  secondKey: string;
   score: number;
   win: number;
   lose: number;
@@ -17,6 +18,7 @@ export class Player {
 
   private _name: string
   private _keyboardKey: string
+  private _secondKey: string
   private _winCount: number
   private _loseCount: number
   private _score: number
@@ -26,6 +28,7 @@ export class Player {
     this.id = saved.id ?? uuid()
     this._name = saved.name ?? ''
     this._keyboardKey = saved.keyboardKey ?? ''
+    this._secondKey = saved.secondKey ?? ''
     this._winCount = saved.win ?? 0
     this._loseCount = saved.lose ?? 0
     this._score = saved.score ?? 0
@@ -46,12 +49,21 @@ export class Player {
     this._onChange(this)
   }
 
+  public setSecondKey(value: string) {
+    this._secondKey = value
+    this._onChange(this)
+  }
+
   get winCount(): number {
     return this._winCount
   }
 
   get keyboardKey(): string {
     return this._keyboardKey
+  }
+
+  get secondKey(): string {
+    return this._secondKey
   }
 
   get loseCount(): number {
@@ -71,6 +83,7 @@ export class Player {
       id: this.id,
       name: this._name,
       keyboardKey: this._keyboardKey,
+      secondKey: this._secondKey,
       score: this._score,
       win: this._winCount,
       lose: this._loseCount,

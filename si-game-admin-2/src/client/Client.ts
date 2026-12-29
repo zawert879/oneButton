@@ -209,8 +209,8 @@ export class Client {
     await this.request<ResponseVoid>({ type: Event.AnswerHtml, payload: answer })
   }
 
-  async startKeySearch(playerId?: string): Promise<void> {
-    await this.request<ResponseVoid>({ type: Event.StartKeySearch, payload: { playerId } })
+  async startKeySearch(playerId?: string, isSecond?: boolean): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.StartKeySearch, payload: { playerId, isSecond } })
   }
 
   async skipKeySearch(): Promise<void> {
@@ -233,8 +233,8 @@ export class Client {
     await this.request<ResponseVoid>({ type: Event.RemovePlayer, payload: { playerId } })
   }
 
-  async updatePlayer(playerId: string, name: string, keyboardKey?: string): Promise<void> {
-    await this.request<ResponseVoid>({ type: Event.UpdatePlayer, payload: { playerId, name, keyboardKey } })
+  async updatePlayer(playerId: string, name: string, keyboardKey?: string, secondKey?: string): Promise<void> {
+    await this.request<ResponseVoid>({ type: Event.UpdatePlayer, payload: { playerId, name, keyboardKey, secondKey } })
   }
 
   async selectPlayer(playerId: string): Promise<void> {

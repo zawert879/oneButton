@@ -1,4 +1,4 @@
-import { Event, KeySearchPhase, PartyPhase } from '../src/data'
+import { Event, KeySearchPhase, PartyMode, PartyPhase } from '../src/data'
 import { Game } from '../src/entity/Game'
 import { GameEvent } from '../src/events'
 import type { EventUpdateKeySearch, EventUpdatePlayers, KeySearchState, ResponseGetGame } from '../src/types'
@@ -133,6 +133,37 @@ describe('key search', () => {
     expect(() => {
       game.startKeySearch()
     }).toThrow('Сначала добавьте игроков')
+  })
+
+  test('together: asks for both buttons, a quiz asks only for the first', () => {
+    game.updatePlayer(idOf('Коля'), 'Коля', undefined, 'KeyK')
+    game.startKeySearch()
+    expect(game.keySearch).toMatchObject({ total: 3, isSecond: false })
+    game.stopKeySearch()
+
+    game.openParty(['rally'], PartyMode.Crew)
+    game.startKeySearch()
+    expect(step()).toEqual([KeySearchPhase.Waiting, 'Коля', '1/4'])
+    game.playerUsedButton('KeyK')
+    jest.advanceTimersByTime(FOUND_MS)
+    expect(step()).toEqual([KeySearchPhase.Waiting, 'Коля', '2/4'])
+    expect(game.keySearch?.isSecond).toBe(true)
+    game.playerUsedButton('KeyK')
+    expect(step()).toEqual([KeySearchPhase.Taken, 'Коля', '2/4'])
+    expect(nameOf(game.keySearch?.ownerId)).toBe('Коля')
+    game.playerUsedButton('Space')
+    jest.advanceTimersByTime(FOUND_MS)
+    expect(game.getPlayer(idOf('Коля'))).toMatchObject({ keyboardKey: 'KeyK', secondKey: 'Space' })
+    expect(step()).toEqual([KeySearchPhase.Waiting, 'Оля', '3/4'])
+    game.playerUsedButton('Space')
+    expect(step()).toEqual([KeySearchPhase.Taken, 'Оля', '3/4'])
+    game.stopKeySearch()
+
+    game.startKeySearch(idOf('Вася'), true)
+    expect(game.keySearch).toMatchObject({ isSecond: true, total: 1 })
+    game.playerUsedButton('Enter')
+    jest.advanceTimersByTime(FOUND_MS)
+    expect(game.getPlayer(idOf('Вася'))?.secondKey).toBe('Enter')
   })
 
   test('party: presses do not join or make ready, a running game is not interrupted', () => {

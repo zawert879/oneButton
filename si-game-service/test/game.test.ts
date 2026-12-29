@@ -511,7 +511,7 @@ describe('Game: players', () => {
     const player = game.addPlayer()
     expect(game.players).toEqual([player])
     expect(recorder.of(GameEvent.UpdatePlayers)).toEqual([[{
-      added: [{ id: player.id, name: '', keyboardKey: '', lose: 0, win: 0, queue: null, score: 0, partyScore: 0 }],
+      added: [{ id: player.id, name: '', keyboardKey: '', secondKey: '', lose: 0, win: 0, queue: null, score: 0, partyScore: 0 }],
       removed: [],
       updated: [],
       currentSelector: null,
@@ -938,7 +938,7 @@ describe('Game: snapshots', () => {
       gameId: game.id,
       gameName: 'Тест',
       packageName: 'Тестовый пак',
-      players: [{ id: vasya.id, name: 'Вася', keyboardKey: 'KeyA', score: 0, win: 0, lose: 0, queue: null, partyScore: 0 }],
+      players: [{ id: vasya.id, name: 'Вася', keyboardKey: 'KeyA', secondKey: '', score: 0, win: 0, lose: 0, queue: null, partyScore: 0 }],
       score: 0,
       scoreBig: 200,
       scoreLittle: 50,

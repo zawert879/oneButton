@@ -5,13 +5,18 @@ export const PARTY_SEATS = LETTERS.length
 type SeatPlayer = {
   id: string;
   keyboardKey: string;
+  isSecond?: boolean;
 }
 
-const seatCode = (index: number): string => `Key${LETTERS[index]}`
+export const seatCode = (index: number): string => `Key${LETTERS[index]}`
+
+export const seatKey = ({ id, isSecond }: Pick<SeatPlayer, 'id' | 'isSecond'>): string => (isSecond ? `${id}#2` : id)
 
 const letterSeat = (code: string): number => (/^Key[A-L]$/.test(code) ? LETTERS.indexOf(code[3]) : -1)
 
-export const assignSeats = <T extends SeatPlayer>(players: T[], previousIds: Array<string | null>): Array<T | null> => {
+export const hasOwnSeat = (code: string): boolean => letterSeat(code) >= 0
+
+export const assignSeats = <T extends SeatPlayer>(players: T[], previousKeys: Array<string | null>): Array<T | null> => {
   const seats = Array.from<T | null>({ length: PARTY_SEATS }).fill(null)
   const place = (player: T, index: number): boolean => {
     if (index < 0 || seats[index]) {
@@ -24,32 +29,12 @@ export const assignSeats = <T extends SeatPlayer>(players: T[], previousIds: Arr
 
   const rest = players
     .filter(player => !place(player, letterSeat(player.keyboardKey)))
-    .filter(player => !place(player, previousIds.indexOf(player.id)))
+    .filter(player => !place(player, previousKeys.indexOf(seatKey(player))))
   for (const player of rest) {
     place(player, seats.indexOf(null))
   }
 
   return seats
-}
-
-type Pair = {
-  id: string;
-  index: number;
-}
-
-export const addSecondSeats = <T extends SeatPlayer & { isSecond: boolean }>(
-  seats: Array<T | null>,
-  chosen: Pair[],
-): Array<T | null> => {
-  const result = [...seats]
-  for (const { id, index } of chosen) {
-    const owner = result.find(player => player?.id === id)
-    if (owner && !result[index]) {
-      result[index] = { ...owner, keyboardKey: '', isSecond: true }
-    }
-  }
-
-  return result
 }
 
 export const secondSeatFor = (seats: Array<{ id: string } | null>, id: string): number => {

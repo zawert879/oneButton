@@ -11,6 +11,7 @@ const savedPlayers = z.object({
     id: z.string().min(1).max(100),
     name: z.string().max(200).default(''),
     keyboardKey: z.string().max(64).default(''),
+    secondKey: z.string().max(64).default(''),
     score: count,
     win: count,
     lose: count,

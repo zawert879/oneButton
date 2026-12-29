@@ -1,8 +1,10 @@
 import { PartyMode, PartyPhase } from '../data'
 import type { PartyBet, PartyResultRow, PartyState, RequestFinishPartyGame } from '../types'
-import { addSecondSeats, assignSeats, PARTY_SEATS, seatCodes, secondSeatFor } from '../utils/partySeats'
+import { assignSeats, hasOwnSeat, PARTY_SEATS, seatCode, seatCodes, seatKey, secondSeatFor } from '../utils/partySeats'
 import { Crew } from './Crew'
 import { GameError } from './GameError'
+import { NEXT_KEY } from './KeySearch'
+import type { Player } from './Player'
 import type { Roster } from './Roster'
 
 const BET_MS = 20_000
@@ -55,7 +57,7 @@ export class Party {
   private _isClosed = false
   private _crew: Crew | null = null
   private _isDealt = false
-  private _seconds = new Map<string, number>()
+  private readonly _spareKeys = new Map<string, string>()
 
   constructor(private readonly _roster: Roster, private readonly _onUpdate: () => void) {
     this.updateSeats()
@@ -63,6 +65,10 @@ export class Party {
 
   public get phase(): PartyPhase {
     return this._phase
+  }
+
+  public get hasSeconds(): boolean {
+    return this._crew !== null
   }
 
   public get state(): PartyState {
@@ -96,7 +102,6 @@ export class Party {
       this._crew.start()
     } else {
       this._crew = null
-      this._seconds.clear()
     }
 
     this._isDealt = this._crew !== null && games.length === 0
@@ -121,35 +126,36 @@ export class Party {
 
   public setHands(count: number) {
     this.requireCrew()
-    this._seconds.clear()
-    const taken = this._seats.map(seat => (seat && !seat.isBot && !seat.isSecond ? { id: seat.id } : null))
-    const owners = count > 1 ? taken.flatMap(seat => seat ?? []) : []
-    for (const { id } of owners) {
-      const index = secondSeatFor(taken, id)
-      if (index >= 0) {
-        taken[index] = { id }
-        this._seconds.set(id, index)
+    const taken = this._seats.map(seat => (seat && !seat.isBot ? { id: seat.id } : null))
+    for (const player of this.seatedPeople()) {
+      if (count < 2) {
+        this._spareKeys.set(player.id, player.secondKey)
+        player.setSecondKey('')
+      } else if (!player.secondKey) {
+        const index = secondSeatFor(taken, player.id)
+        const spare = this._spareKeys.get(player.id)
+        if (index >= 0) {
+          taken[index] = { id: player.id }
+          player.setSecondKey(spare && !this._roster.keyOwner(spare) ? spare : this.freeLetter(index))
+        }
       }
     }
-
-    this.onPlayersChange()
   }
 
   public linkButton(code: string, nextCode: string) {
     const owner = this._seats[this._codes.indexOf(code)]
-    const index = this._codes.indexOf(nextCode)
-    if (!this._crew || this._phase !== PartyPhase.Lobby || !owner || owner.isBot || index < 0 || code === nextCode) {
+    const player = owner && this._roster.get(owner.id)
+    if (!this._crew || this._phase !== PartyPhase.Lobby || !player || !nextCode || nextCode === NEXT_KEY || code === nextCode) {
       return
     }
 
-    const seat = this._seats[index]
-    if (seat?.isSecond && seat.id === owner.id) {
-      this._seconds.delete(owner.id)
-    } else if (!seat || seat.isBot) {
-      this._seconds.set(owner.id, index)
+    const hasRoom = player.secondKey !== '' || this._seats.some(item => !item || item.isBot)
+    const seat = this._seats[this._codes.indexOf(nextCode)]
+    if (seat?.isSecond && seat.id === player.id) {
+      player.setSecondKey('')
+    } else if (hasRoom && (!seat || seat.isBot) && !this._roster.keyOwner(nextCode)) {
+      player.setSecondKey(nextCode)
     }
-
-    this.onPlayersChange()
   }
 
   public setBots(count: number) {
@@ -419,7 +425,7 @@ export class Party {
       ...people.map(({ id, name, keyboardKey }) => ({ id, name, keyboardKey, isBot: false, isSecond: false })),
       ...bots.map(({ id, name }) => ({ id, name, keyboardKey: '', isBot: true, isSecond: false })),
     ]
-    const previous = this._seats.map(seat => (seat && !seat.isSecond ? seat.id : null))
+    const previous = this._seats.map(seat => seat && seatKey(seat))
     const seats = this._crew ? this.pairSeats(sitters, previous) : assignSeats(sitters, previous)
     const names = new Map(seats.flatMap((seat, index) => (seat && !seat.isSecond ? [[seat.id, seat.name.trim() || NAMES[index]]] : [])))
     this._codes = seatCodes(seats)
@@ -430,7 +436,17 @@ export class Party {
   private pairSeats(sitters: Sitter[], previous: Array<string | null>): Array<Sitter | null> {
     const people = sitters.filter(sitter => !sitter.isBot)
     const bots = sitters.filter(sitter => sitter.isBot)
-    let seats = addSecondSeats(assignSeats(people, previous), [...this._seconds].map(([id, index]) => ({ id, index })))
+    const seconds = people
+      .flatMap(sitter => {
+        const code = this._roster.get(sitter.id)?.secondKey
+        return code ? [{ ...sitter, keyboardKey: code, isSecond: true }] : []
+      })
+      .slice(0, Math.max(0, PARTY_SEATS - people.length))
+    const seats = assignSeats([...people, ...seconds.filter(({ keyboardKey }) => hasOwnSeat(keyboardKey))], previous)
+    for (const second of seconds.filter(({ keyboardKey }) => !hasOwnSeat(keyboardKey))) {
+      seats[secondSeatFor(seats, second.id)] = second
+    }
+
     for (const bot of bots) {
       const own = previous.indexOf(bot.id)
       const index = own >= 0 && !seats[own] ? own : seats.indexOf(null)
@@ -439,11 +455,23 @@ export class Party {
       }
     }
 
-    for (const { id } of bots) {
-      seats = addSecondSeats(seats, [{ id, index: secondSeatFor(seats, id) }])
+    for (const bot of bots.filter(item => seats.includes(item))) {
+      const index = secondSeatFor(seats, bot.id)
+      if (index >= 0) {
+        seats[index] = { ...bot, isSecond: true }
+      }
     }
 
     return seats
+  }
+
+  private seatedPeople(): Player[] {
+    return this._seats.flatMap(seat => (seat && !seat.isSecond ? this._roster.get(seat.id) ?? [] : []))
+  }
+
+  private freeLetter(index: number): string {
+    const codes = [seatCode(index), ...this._seats.map((_, seat) => seatCode(seat))]
+    return codes.find(code => !this._roster.keyOwner(code)) ?? ''
   }
 
   private createBot(): Bot {

@@ -73,7 +73,8 @@ export const PlayerKeyInput: FC<{
   code: string;
   onChange: (code: string) => unknown;
   className?: string;
-}> = ({ code, onChange, className }) => {
+  label?: string;
+}> = ({ code, onChange, className, label: fieldLabel = "Кнопка игрока" }) => {
   const label = keyLabel(code)
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Tab') {
@@ -92,7 +93,7 @@ export const PlayerKeyInput: FC<{
       className={`shrink-0 !px-2 text-center ${className ?? ""}`}
       style={keyFieldStyle(label || KEY_EMPTY_LABEL)}
       placeholder={KEY_EMPTY_LABEL}
-      aria-label="Кнопка игрока"
+      aria-label={fieldLabel}
       title={code ? `Кнопка: ${label} (${code}). Нажмите другую клавишу, чтобы сменить` : 'Нажмите клавишу игрока'}
       value={label}
       onKeyDown={onKeyDown}

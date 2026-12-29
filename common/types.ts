@@ -281,6 +281,7 @@ export type RequestKeyPress = {
 
 export type RequestStartKeySearch = {
   playerId?: string;
+  isSecond?: boolean;
 }
 
 export type RequestSetVolumeSettings = {
@@ -399,6 +400,7 @@ export type RequestUpdatePlayer = {
   playerId: string;
   name: string;
   keyboardKey?: string;
+  secondKey?: string;
 }
 
 export type RequestVoid = {}
@@ -423,6 +425,7 @@ export type Player = {
   id: string;
   name: string;
   keyboardKey: string;
+  secondKey: string;
   queue: number | null;
   score: number;
   win: number;
@@ -541,6 +544,7 @@ export type PayloadStartResults = {
 export type KeySearchState = {
   phase: KeySearchPhase;
   playerId: string | null;
+  isSecond: boolean;
   ownerId: string | null;
   code: string | null;
   position: number;

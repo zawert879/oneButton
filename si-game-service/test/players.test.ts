@@ -12,7 +12,7 @@ import { makeTempDir, siq4Entries, writeZip } from './helpers/fixtures'
 import { type AppDirs, loadApp, startServer, TestClient, type TestServer } from './helpers/server'
 
 const saved = (player: Partial<SavedPlayer>): SavedPlayer =>
-  ({ id: '1', name: '', keyboardKey: '', score: 0, win: 0, lose: 0, partyScore: 0, ...player })
+  ({ id: '1', name: '', keyboardKey: '', secondKey: '', score: 0, win: 0, lose: 0, partyScore: 0, ...player })
 
 const flush = async () => new Promise<void>(resolve => {
   setImmediate(resolve)

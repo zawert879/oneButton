@@ -673,11 +673,15 @@
   display: none;
 }
 
-.party .pl.second::after {
+.party .pl.second .btn {
+  position: relative;
+}
+
+.party .pl.second .btn::after {
   content: '2-я';
   position: absolute;
-  right: 0;
-  top: 0;
+  right: -4px;
+  bottom: 2px;
   padding: 2px 6px;
   border-radius: 8px;
   background: var(--sun);
@@ -691,7 +695,7 @@
   flex-basis: 128px;
 }
 
-.party.crew.play .pl.second::after {
+.party.crew.play .pl.second .btn::after {
   display: none;
 }
 

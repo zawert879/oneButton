@@ -203,8 +203,8 @@ export class Controller {
       [Event.RemovePlayer, this.gameRequest(Schema.requestRemovePlayer, ({ playerId }, game) => {
         game.removePlayer(playerId)
       })],
-      [Event.UpdatePlayer, this.gameRequest(Schema.requestUpdatePlayer, ({ playerId, name, keyboardKey }, game) => {
-        game.updatePlayer(playerId, name, keyboardKey)
+      [Event.UpdatePlayer, this.gameRequest(Schema.requestUpdatePlayer, ({ playerId, name, keyboardKey, secondKey }, game) => {
+        game.updatePlayer(playerId, name, keyboardKey, secondKey)
       })],
       [Event.SelectPlayer, this.gameRequest(Schema.requestSelectPlayer, ({ playerId }, game) => {
         game.selectPlayer(playerId)
@@ -236,8 +236,8 @@ export class Controller {
       [Event.AnswerHtml, this.gameRequest(Schema.requestAnswerHtml, (answer, game) => {
         game.answerHtml(answer)
       }, isPublic)],
-      [Event.StartKeySearch, this.gameRequest(Schema.requestStartKeySearch, ({ playerId }, game) => {
-        game.startKeySearch(playerId)
+      [Event.StartKeySearch, this.gameRequest(Schema.requestStartKeySearch, ({ playerId, isSecond }, game) => {
+        game.startKeySearch(playerId, isSecond)
       }, isPublic)],
       [Event.SkipKeySearch, this.gameRequest(Schema.requestVoid, (_, game) => {
         game.skipKeySearch()

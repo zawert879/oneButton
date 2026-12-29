@@ -4,7 +4,13 @@ import type { Roster } from './Roster'
 
 const FOUND_MS = 2000
 const DONE_MS = 3000
-const NEXT_KEY = 'PageDown'
+
+export const NEXT_KEY = 'PageDown'
+
+export type KeySearchTarget = {
+  playerId: string;
+  isSecond: boolean;
+}
 
 export type KeySearchListener = (isFinished: boolean) => void
 
@@ -18,33 +24,37 @@ export class KeySearch {
 
   constructor(
     private readonly _roster: Roster,
-    private _playerIds: string[],
+    private _targets: KeySearchTarget[],
+    private readonly _hasSeconds: boolean,
     private readonly _onChange: KeySearchListener,
   ) {}
 
   public get state(): KeySearchState {
     return {
       phase: this._phase,
-      playerId: this._playerIds[this._index] ?? null,
+      playerId: this._targets[this._index]?.playerId ?? null,
+      isSecond: this._targets[this._index]?.isSecond ?? false,
       ownerId: this._ownerId,
       code: this._code,
-      position: Math.min(this._index + 1, this._playerIds.length),
-      total: this._playerIds.length,
+      position: Math.min(this._index + 1, this._targets.length),
+      total: this._targets.length,
     }
   }
 
   public press(code: string) {
-    const player = this._roster.get(this._playerIds[this._index])
+    const target = this._targets[this._index]
+    const player = target && this._roster.get(target.playerId)
     const isListening = this._phase === KeySearchPhase.Waiting || this._phase === KeySearchPhase.Taken
     if (this._isClosed || !player || !isListening || !code || code === NEXT_KEY) {
       return
     }
 
-    const waitingIds = this._playerIds.slice(this._index + 1)
-    const owners = this._roster.players.filter(({ id, keyboardKey }) => id !== player.id && keyboardKey === code)
-    const owner = owners.find(({ id }) => !waitingIds.includes(id))
+    const isSame = (a: KeySearchTarget, b: KeySearchTarget) => a.playerId === b.playerId && a.isSecond === b.isSecond
+    const waiting = this._targets.slice(this._index + 1)
+    const owners = this.ownersOf(code).filter(item => !isSame(item, target))
+    const owner = owners.find(item => !waiting.some(next => isSame(item, next)))
     this._code = code
-    this._ownerId = owner?.id ?? null
+    this._ownerId = owner?.playerId ?? null
     if (owner) {
       this._phase = KeySearchPhase.Taken
       this._onChange(false)
@@ -53,10 +63,10 @@ export class KeySearch {
 
     this._phase = KeySearchPhase.Found
     for (const item of owners) {
-      item.setKeyboardKey('')
+      this.assign(item, '')
     }
 
-    player.setKeyboardKey(code)
+    this.assign(target, code)
     this.wait(FOUND_MS)
     this._onChange(false)
   }
@@ -83,10 +93,11 @@ export class KeySearch {
   }
 
   public onPlayersRemoved(ids: string[]) {
-    const isCurrentRemoved = ids.includes(this._playerIds[this._index])
-    const index = this._playerIds.slice(0, this._index).filter(id => !ids.includes(id)).length
-    this._playerIds = this._playerIds.filter(id => !ids.includes(id))
-    if (isCurrentRemoved || this._playerIds.length === 0) {
+    const isLeft = ({ playerId }: KeySearchTarget) => !ids.includes(playerId)
+    const current = this._targets[this._index]
+    const index = this._targets.slice(0, this._index).filter(isLeft).length
+    this._targets = this._targets.filter(isLeft)
+    if ((current && !isLeft(current)) || this._targets.length === 0) {
       this.goTo(index)
       return
     }
@@ -101,6 +112,22 @@ export class KeySearch {
     this._onChange(false)
   }
 
+  private ownersOf(code: string): KeySearchTarget[] {
+    return this._roster.players.flatMap(({ id, keyboardKey, secondKey }) => [
+      ...(keyboardKey === code ? [{ playerId: id, isSecond: false }] : []),
+      ...(this._hasSeconds && secondKey === code ? [{ playerId: id, isSecond: true }] : []),
+    ])
+  }
+
+  private assign({ playerId, isSecond }: KeySearchTarget, code: string) {
+    const player = this._roster.get(playerId)
+    if (isSecond) {
+      player?.setSecondKey(code)
+    } else {
+      player?.setKeyboardKey(code)
+    }
+  }
+
   private goTo(index: number) {
     if (this._isClosed) {
       return
@@ -110,9 +137,9 @@ export class KeySearch {
     this._index = index
     this._ownerId = null
     this._code = null
-    if (index < this._playerIds.length) {
+    if (index < this._targets.length) {
       this._phase = KeySearchPhase.Waiting
-    } else if (this._playerIds.length > 1) {
+    } else if (this._targets.length > 1) {
       this._phase = KeySearchPhase.Done
       this.wait(DONE_MS)
     } else {
